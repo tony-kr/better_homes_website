@@ -1,8 +1,9 @@
 /*
   The house sits behind the whole page.
 
-  The landing and the walk run cinematic: white and champagne type over a
-  warm dark gradient anchored low-left, with the image itself left vivid.
+  The landing is a layered still: the picture, the wordmark, and the house
+  again in front of it. The walk runs cinematic: white type over a dark
+  gradient anchored low-left, with the image itself left vivid.
   The reading sections (services, portfolio, stories, estimate) run on paper,
   with the house as a faint backdrop.
 */
@@ -38,45 +39,159 @@
 }
 
 /* -------------------------------------------------------- hero backdrop */
-/* The golden-hour render the landing opens on. Opacity and the slow
-   push-in are driven from scroll in HouseJourney.jsx. */
+/*
+  The still the landing opens on, in three layers that share one box:
+
+    .hero-plate      the picture
+    .hero-wordmark   "better homes", sitting on the roofline
+    .hero-front      the picture again, its sky masked away, so the roof
+                     and the trees pass in front of the name
+
+  .hero-stage has the picture's own proportions and covers the screen the
+  way object-fit: cover would, except that it is hung by the roofline:
+  --hero-roof (a fraction of the picture's height, from hero.json) is held
+  at --hero-anchor of the screen's height, as far as covering the screen
+  allows. The composition is then the same whatever the screen's shape. Scroll writes --hero-p (0 on the landing, 1 on About,
+  2 as Services covers it); the pointer writes --hero-mx / --hero-my.
+*/
 .hero-backdrop {
   position: absolute;
   inset: 0;
   z-index: 3;
   overflow: hidden;
-  background: #2a2230;
-  transform-origin: 50% 62%;
-  will-change: opacity, transform;
+  background: #1b3f85;
+  container-type: size;
+  will-change: opacity;
+  --hero-anchor: 0.43;
+  --hero-zoom: 1;
+  --hero-h: calc(max(100cqh, 100cqw / var(--hero-ar)) * var(--hero-zoom));
 }
 
-.hero-backdrop img {
+/* Portrait: the house is a thin band in a tall picture, so come in closer
+   and hang it as high as the picture allows, leaving the foot of the
+   screen (the pool) to the copy */
+.hero-backdrop[data-stacked='true'] {
+  --hero-anchor: 0.42;
+  --hero-zoom: 1.5;
+}
+
+.hero-stage {
+  position: absolute;
+  left: 50%;
+  top: clamp(100cqh - var(--hero-h), var(--hero-anchor) * 100cqh - var(--hero-roof) * var(--hero-h), 0px);
+  width: calc(var(--hero-h) * var(--hero-ar));
+  height: var(--hero-h);
+  /* the push-in, centred a little under the roofline */
+  transform: translate(-50%, 0) scale(calc(1 + var(--hero-p, 0) * 0.05));
+  transform-origin: 50% calc(var(--hero-roof) * 100% + 10%);
+  will-change: transform;
+}
+
+/* Entrance scale and pointer drift live here, on their own properties, so
+   neither fights the scroll transform above */
+.hero-layers {
+  position: absolute;
+  inset: 0;
+  scale: 1.09;
+  translate: calc(var(--hero-mx, 0) * 0.3cqw) calc(var(--hero-my, 0) * 0.2cqw);
+  transform-origin: 50% calc(var(--hero-roof) * 100% + 10%);
+}
+
+.hero-plate {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 60%;
   display: block;
-  transform: scale(1.07);
-  transform-origin: 50% 62%;
 }
 
-/* Settles in as the splash lifts */
-html[data-splash='off'] .hero-backdrop img {
-  animation: hero-settle 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.hero-front {
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* The name. As wide as the screen (not the stage), its baseline tucked
+   just under the roofline. */
+.hero-wordmark {
+  position: absolute;
+  left: 50%;
+  bottom: calc((1 - var(--hero-roof)) * 100%);
+  width: 100cqw;
+  display: flex;
+  justify-content: center;
+  /* sinks behind the roof and thins out as the page scrolls on */
+  translate:
+    calc(-50% - var(--hero-mx, 0) * 0.55cqw)
+    calc(var(--hero-p, 0) * 9cqw - var(--hero-my, 0) * 0.3cqw);
+  opacity: calc(1 - var(--hero-p, 0) * 1.35);
+  will-change: translate, opacity;
+}
+
+.hero-wordmark-text {
+  display: block;
+  margin-bottom: -0.085em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14.2cqw;
+  line-height: 0.78;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  color: #fff;
+  /* held behind the roof until the splash has lifted */
+  opacity: 0;
+  transform: translateY(46%);
+}
+
+.hero-wordmark-text i {
+  font-style: normal;
+  color: var(--red-bright);
+}
+
+/* Portrait: two lines, one word each */
+.hero-backdrop[data-stacked='true'] .hero-wordmark-text {
+  font-size: 30cqw;
+  line-height: 0.8;
+  text-align: center;
+}
+
+.hero-backdrop[data-stacked='true'] .hero-wordmark-text > span {
+  display: block;
+}
+
+/* As the splash lifts: the picture settles, the name rises out of the roof */
+html[data-splash='off'] .hero-layers {
+  animation: hero-settle 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+html[data-splash='off'] .hero-wordmark-text {
+  animation: hero-name-rise 2.1s var(--ease-expo) 0.15s forwards;
 }
 
 @keyframes hero-settle {
-  from { transform: scale(1.07); }
-  to { transform: scale(1); }
+  from { scale: 1.09; }
+  to { scale: 1.02; }
 }
 
-.hero-backdrop[data-hidden='true'] {
-  display: none;
+@keyframes hero-name-rise {
+  from { opacity: 0; transform: translateY(46%); }
+  30% { opacity: 1; }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-splash='off'] .hero-backdrop img {
+  .hero-layers,
+  html[data-splash='off'] .hero-layers {
     animation: none;
+    scale: 1.02;
+  }
+
+  .hero-wordmark-text,
+  html[data-splash='off'] .hero-wordmark-text {
+    animation: none;
+    opacity: 1;
     transform: none;
   }
 }
@@ -113,18 +228,16 @@ html[data-splash='off'] .hero-backdrop img {
     linear-gradient(0deg, rgba(10, 10, 11, 0.4) 0%, transparent 26%);
 }
 
-/* Landing: only the lower left darkens, under the type and the fact bar */
+/* Landing: the picture stays clear. Shade gathers only low on the left,
+   under the headline (which sits straight on the picture), with a softer
+   fall along the foot for the lede and a breath at the top for the header.
+   The name on the sky is left alone. */
 .scrim-landing {
   opacity: var(--w-landing, 1);
   background:
-    linear-gradient(
-      78deg,
-      rgba(10, 10, 11, 0.7) 0%,
-      rgba(10, 10, 11, 0.42) 26%,
-      rgba(10, 10, 11, 0.1) 46%,
-      transparent 62%
-    ),
-    linear-gradient(0deg, rgba(10, 10, 11, 0.72) 0%, rgba(10, 10, 11, 0.3) 22%, transparent 48%);
+    radial-gradient(ellipse 58% 62% at 0% 100%, rgba(10, 10, 11, 0.78) 0%, rgba(10, 10, 11, 0.5) 42%, transparent 100%),
+    linear-gradient(0deg, rgba(10, 10, 11, 0.62) 0%, rgba(10, 10, 11, 0.26) 22%, transparent 46%),
+    linear-gradient(180deg, rgba(10, 10, 11, 0.3) 0%, transparent 18%);
 }
 
 /* About carries copy on both sides, so the whole frame dims */
@@ -160,113 +273,9 @@ html[data-splash='off'] .hero-backdrop img {
   }
 
   .scrim-landing {
-    background: linear-gradient(
-      0deg,
-      rgba(10, 10, 11, 0.88) 0%,
-      rgba(10, 10, 11, 0.62) 32%,
-      rgba(10, 10, 11, 0.12) 56%,
-      transparent 70%
-    );
-  }
-
-  .scrim-about {
-    background: rgba(10, 10, 11, 0.74);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-splash='off'] .hero-backdrop img {
-    animation: none;
-    transform: none;
-  }
-}
-
-/* --------------------------------------------------------------- scrims */
-/* Four washes, each faded by a --w-* weight that HouseJourney.jsx blends
-   with scroll. Only the layer's opacity changes, so nothing repaints. */
-.scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-}
-
-/* Reading sections: the house becomes a faint backdrop */
-.scrim-paper {
-  background: rgba(255, 255, 255, 0.985);
-  opacity: var(--w-paper, 0);
-}
-
-/* The walk: a neutral dark falloff behind the copy on the left; the room
-   itself stays at full strength */
-.scrim-room {
-  opacity: var(--w-room, 0);
-  background:
-    linear-gradient(
-      90deg,
-      rgba(10, 10, 11, 0.82) 0%,
-      rgba(10, 10, 11, 0.62) 24%,
-      rgba(10, 10, 11, 0.26) 42%,
-      rgba(10, 10, 11, 0.04) 56%,
-      transparent 66%
-    ),
-    linear-gradient(0deg, rgba(10, 10, 11, 0.4) 0%, transparent 26%);
-}
-
-/* Landing: only the lower left darkens, under the type and the fact bar */
-.scrim-landing {
-  opacity: var(--w-landing, 1);
-  background:
-    linear-gradient(
-      78deg,
-      rgba(10, 10, 11, 0.7) 0%,
-      rgba(10, 10, 11, 0.42) 26%,
-      rgba(10, 10, 11, 0.1) 46%,
-      transparent 62%
-    ),
-    linear-gradient(0deg, rgba(10, 10, 11, 0.72) 0%, rgba(10, 10, 11, 0.3) 22%, transparent 48%);
-}
-
-/* About carries copy on both sides, so the whole frame dims */
-.scrim-about {
-  opacity: var(--w-about, 0);
-  background:
-    linear-gradient(90deg, rgba(10, 10, 11, 0.78) 0%, rgba(10, 10, 11, 0.56) 38%, rgba(10, 10, 11, 0.46) 64%, rgba(10, 10, 11, 0.56) 100%),
-    linear-gradient(0deg, rgba(10, 10, 11, 0.5) 0%, transparent 45%);
-}
-
-/* The gallery is its own page over a still house */
-.journey-canvas[data-section='gallery'] .scrim-paper {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.97);
-}
-
-.journey-canvas[data-section='gallery'] .scrim:not(.scrim-paper) {
-  opacity: 0;
-}
-
-/* -------------------------------------------------------------- mobile */
-@media (max-width: 900px) {
-  /* Phones and small tablets: copy sits at the foot of the frame, so the
-     darkening runs up from the bottom and the top of the image stays clear */
-  .scrim-room {
-    background: linear-gradient(
-      0deg,
-      rgba(10, 10, 11, 0.92) 0%,
-      rgba(10, 10, 11, 0.8) 42%,
-      rgba(10, 10, 11, 0.42) 64%,
-      transparent 84%
-    );
-  }
-
-  .scrim-landing {
-    background: linear-gradient(
-      0deg,
-      rgba(10, 10, 11, 0.88) 0%,
-      rgba(10, 10, 11, 0.62) 32%,
-      rgba(10, 10, 11, 0.12) 56%,
-      transparent 70%
-    );
+    background:
+      linear-gradient(0deg, rgba(10, 10, 11, 0.9) 0%, rgba(10, 10, 11, 0.74) 28%, rgba(10, 10, 11, 0.3) 46%, transparent 58%),
+      linear-gradient(180deg, rgba(10, 10, 11, 0.28) 0%, transparent 16%);
   }
 
   .scrim-about {

@@ -11,3 +11,5 @@ node_modules
 .vite
 *.blend
 *.blend1
+tools
+.venv-hero

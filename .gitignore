@@ -3,3 +3,6 @@ dist
 .vercel
 .vite
 .DS_Store
+
+# Python environment for tools/hero/build_hero.py
+.venv-hero

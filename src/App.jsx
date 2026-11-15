@@ -3,7 +3,7 @@ import Lenis from 'lenis';
 import { useProgress } from '@react-three/drei';
 import { setLenis } from './lib/scroll';
 import { useLoading } from './context/LoadingContext';
-import HouseJourney, { JOURNEY_IDS, heroImageFor } from './components/HouseJourney';
+import HouseJourney, { JOURNEY_IDS, heroFor } from './components/HouseJourney';
 import LaserPointer from './components/LaserPointer';
 import GalleryPage from './components/GalleryPage';
 import WhatsAppChat from './components/WhatsAppChat';
@@ -77,14 +77,19 @@ function App() {
     if (loaderStarted.current && !active) setPercent(100);
   }, [active]);
 
-  // The splash lifts onto the landing render, so wait until it is decoded
-  // (with the same ceiling as the model, below) rather than reveal a blank.
+  // The splash lifts onto the landing still, so wait until the picture and
+  // its cut-out mask are decoded (with the same ceiling as the model, below)
+  // rather than reveal a blank.
   const [heroReady, setHeroReady] = useState(false);
   useEffect(() => {
-    const img = new Image();
-    img.src = heroImageFor(window);
+    const hero = heroFor(window);
     const ok = () => setHeroReady(true);
-    (img.decode ? img.decode() : Promise.reject()).then(ok, () => { img.onload = ok; img.onerror = ok; });
+    const decoded = (src) => new Promise((done) => {
+      const img = new Image();
+      img.src = src;
+      (img.decode ? img.decode() : Promise.reject()).then(done, () => { img.onload = done; img.onerror = done; });
+    });
+    Promise.all([decoded(hero.src), decoded(hero.mask)]).then(ok);
     const ceiling = setTimeout(ok, 14000);
     return () => clearTimeout(ceiling);
   }, []);

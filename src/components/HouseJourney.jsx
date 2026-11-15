@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import home from '../data/premiumHome.json';
+import heroMeta from '../data/hero.json';
 import { rooms, walkRooms } from '../data/rooms';
 import { TOUR_PATHS, STOPS, JOURNEY_IDS, EXTERIOR_SECTIONS } from '../data/journey';
 import { buildTourGraph, shortestRoute, measureRoute, sampleRoute } from '../lib/tourRoutes';
@@ -13,14 +14,24 @@ export { JOURNEY_IDS };
 const SKY = '/sky/golden-sky.webp';
 
 /*
-  The landing opens on a Cycles render of the house at golden hour
-  (blender/premium-home/render_hero.py), not on the live scene: at that
-  framing the realtime exterior reads as a model. It fades into the live
-  house over the About section. Portrait screens get their own framing.
+  The landing opens on a still of the house, not on the live scene: at that
+  framing the realtime exterior reads as a model. The still is layered (the
+  picture, the wordmark, then the house again with its sky cut away) so the
+  name sits behind the roof. tools/hero/build_hero.py makes the pictures,
+  the masks and hero.json from one exterior image. Portrait screens get
+  their own framing.
 */
-export const heroImageFor = (win) => {
-  if (win.matchMedia('(max-aspect-ratio: 4/5)').matches) return '/hero/hero-mobile.webp';
-  return win.innerWidth * (win.devicePixelRatio || 1) > 2100 ? '/hero/hero-desktop.webp' : '/hero/hero-desktop-1920.webp';
+export const heroFor = (win) => {
+  if (win.matchMedia('(max-aspect-ratio: 4/5)').matches) {
+    return { src: '/hero/hero-mobile.webp', mask: '/hero/hero-mobile-mask.webp', stacked: true, ...heroMeta.mobile };
+  }
+  const large = win.innerWidth * (win.devicePixelRatio || 1) > 2100;
+  return {
+    src: large ? '/hero/hero-desktop.webp' : '/hero/hero-desktop-1920.webp',
+    mask: '/hero/hero-desktop-mask.webp',
+    stacked: false,
+    ...heroMeta.desktop
+  };
 };
 const EXTERIOR = '/models/exterior.glb';
 const DOOR = '/models/door.glb';
@@ -409,7 +420,7 @@ export default function HouseJourney({ activeSection }) {
   const invalidateRef = useRef(null);
   const heroRef = useRef(null);
   const rootRef = useRef(null);
-  const heroSrc = useMemo(() => heroImageFor(window), []);
+  const hero = useMemo(() => heroFor(window), []);
 
   const mobile = useMemo(() => window.innerWidth < 900, []);
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
@@ -476,13 +487,15 @@ export default function HouseJourney({ activeSection }) {
       visibleRef.current = !covered && p >= 2;
       if (visibleRef.current || wasVisible) invalidateRef.current?.();
 
-      // Hero render: a slow push-in while you read the landing and About.
+      // Hero still: a slow push-in while you read the landing and About.
       // It stays until the Services sheet covers the screen, then gives way
       // to the house, which Services lifts off at the living room doors.
       const hero = heroRef.current;
       if (hero) {
         hero.style.opacity = p < 2 ? '1' : '0';
-        hero.style.transform = `scale(${1 + Math.min(p, 2) * 0.03})`;
+        // The layers read this: the house pushes in, the wordmark sinks
+        // behind the roof (HouseJourney.css)
+        hero.style.setProperty('--hero-p', Math.min(p, 2).toFixed(4));
         hero.style.visibility = p < 2 ? 'visible' : 'hidden';
       }
 
@@ -525,6 +538,33 @@ export default function HouseJourney({ activeSection }) {
     };
   }, []);
 
+  /* A little depth under the pointer: the house and the wordmark drift
+     apart by a few pixels. Mouse only, and only while the still is up. */
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || reducedMotion || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
+    let raf = 0;
+    let tx = 0, ty = 0, x = 0, y = 0;
+    const step = () => {
+      x += (tx - x) * 0.06;
+      y += (ty - y) * 0.06;
+      el.style.setProperty('--hero-mx', x.toFixed(4));
+      el.style.setProperty('--hero-my', y.toFixed(4));
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(step) : 0;
+    };
+    const onMove = (e) => {
+      if (el.style.visibility === 'hidden') return;
+      tx = (e.clientX / window.innerWidth) * 2 - 1;
+      ty = (e.clientY / window.innerHeight) * 2 - 1;
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [reducedMotion]);
+
   return (
     <div
       ref={rootRef}
@@ -538,8 +578,30 @@ export default function HouseJourney({ activeSection }) {
         src={`/models/${inRoom ? room.id : 'exterior'}-preview.webp`}
         alt=""
       />
-      <div className="hero-backdrop" ref={heroRef} aria-hidden="true">
-        <img src={heroSrc} alt="" decoding="async" fetchpriority="high" />
+      <div
+        className="hero-backdrop"
+        ref={heroRef}
+        aria-hidden="true"
+        data-stacked={hero.stacked}
+        style={{ '--hero-ar': hero.width / hero.height, '--hero-roof': hero.roof }}
+      >
+        <div className="hero-stage">
+          <div className="hero-layers">
+            <img className="hero-plate" src={hero.src} alt="" decoding="async" fetchpriority="high" />
+            <div className="hero-wordmark">
+              <span className="hero-wordmark-text">
+                <span>better</span> <span>homes<i>.</i></span>
+              </span>
+            </div>
+            <img
+              className="hero-plate hero-front"
+              src={hero.src}
+              alt=""
+              decoding="async"
+              style={{ WebkitMaskImage: `url(${hero.mask})`, maskImage: `url(${hero.mask})` }}
+            />
+          </div>
+        </div>
       </div>
       <div className="scrim scrim-paper" aria-hidden="true" />
       <div className="scrim scrim-room" aria-hidden="true" />

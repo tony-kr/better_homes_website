@@ -1,0 +1,12 @@
+{
+  "desktop": {
+    "width": 1672,
+    "height": 941,
+    "roof": 0.4208
+  },
+  "mobile": {
+    "width": 941,
+    "height": 1672,
+    "roof": 0.6262
+  }
+}
