@@ -3,11 +3,11 @@
   changed once. `display` is what people read; the other field is what the
   link uses.
 */
-export const WHATSAPP_NUMBER = '918287633479';
-export const WHATSAPP_DISPLAY = '+91 82876 33479';
+export const WHATSAPP_NUMBER = '919886411129';
+export const WHATSAPP_DISPLAY = '+91 98864 11129';
 
-export const PHONE_NUMBER = '+919876543210';
-export const PHONE_DISPLAY = '+91 98765 43210';
+export const PHONE_NUMBER = '+919886411129';
+export const PHONE_DISPLAY = '+91 98864 11129';
 
 export const EMAIL = 'hello@betterhomes.in';
 
