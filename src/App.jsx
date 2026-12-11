@@ -1,11 +1,9 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { Suspense, lazy, useEffect, useState, useRef, useCallback } from 'react';
 import Lenis from 'lenis';
-import { useProgress } from '@react-three/drei';
 import { setLenis } from './lib/scroll';
 import { useLoading } from './context/LoadingContext';
 import HouseJourney, { JOURNEY_IDS, heroFor } from './components/HouseJourney';
 import LaserPointer from './components/LaserPointer';
-import GalleryPage from './components/GalleryPage';
 import WhatsAppChat from './components/WhatsAppChat';
 import Loading from './components/sections/Loading';
 import LandingSection from './components/sections/LandingSection';
@@ -20,6 +18,8 @@ import Footer from './components/sections/Footer';
 import StaggeredMenu from './components/sections/StaggeredMenu';
 import { walkRooms } from './data/rooms';
 import './App.css';
+
+const GalleryPage = lazy(() => import('./components/GalleryPage'));
 
 /*
   Scroll order is the walk through the house. It comes from the Blender build
@@ -60,23 +60,6 @@ function App() {
   const pendingSection = useRef(null);
 
   const { isLoading } = useLoading();
-  const { active, progress, total } = useProgress();
-  const [percent, setPercent] = useState(0);
-  const loaderStarted = useRef(false);
-
-  // The house model drives the splash screen's progress.
-  useEffect(() => {
-    if (total > 0) {
-      loaderStarted.current = true;
-      setPercent((p) => Math.max(p, Math.round(progress)));
-    }
-  }, [progress, total]);
-
-  // Finished loading: go straight to 100 rather than waiting out a timer.
-  useEffect(() => {
-    if (loaderStarted.current && !active) setPercent(100);
-  }, [active]);
-
   // The splash lifts onto the landing still, so wait until the picture and
   // its cut-out mask are decoded (with the same ceiling as the model, below)
   // rather than reveal a blank.
@@ -92,20 +75,6 @@ function App() {
     Promise.all([decoded(hero.src), decoded(hero.mask)]).then(ok);
     const ceiling = setTimeout(ok, 14000);
     return () => clearTimeout(ceiling);
-  }, []);
-
-  useEffect(() => {
-    // Nothing ever registered with the loader — the model was cached, or WebGL
-    // is unavailable — so don't hold the door shut.
-    const quick = setTimeout(() => {
-      if (!loaderStarted.current) setPercent(100);
-    }, 2500);
-    // And a ceiling, so a slow network can never trap anyone on the splash.
-    const ceiling = setTimeout(() => setPercent(100), 14000);
-    return () => {
-      clearTimeout(quick);
-      clearTimeout(ceiling);
-    };
   }, []);
 
   // One Lenis instance drives the whole document — continuous, fluid scroll
@@ -275,7 +244,10 @@ function App() {
 
   return (
     <div className="app">
-      {isLoading && <Loading percent={percent} ready={heroReady} />}
+      {/* The splash counts on its own clock and lifts once the landing still is
+          decoded. The 3D house no longer holds it: that loads later, on the
+          first scroll or touch (HouseJourney). */}
+      {isLoading && <Loading percent={100} ready={heroReady} />}
 
       <LaserPointer />
 
@@ -293,13 +265,15 @@ function App() {
         changeMenuColorOnOpen={true}
         colors={['#f6f5f3', '#d7141e']}
         accentColor="#d7141e"
-        logoUrl="/bh-logo.png"
+        logoUrl="/bh-logo.webp"
       />
 
       <HouseJourney activeSection={route === 'gallery' ? 'gallery' : activeSection} />
 
       {route === 'gallery' ? (
-        <GalleryPage />
+        <Suspense fallback={null}>
+          <GalleryPage />
+        </Suspense>
       ) : (
         <>
           <div

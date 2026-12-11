@@ -1,12 +1,97 @@
 <!doctype html>
-<html lang="en" data-splash="on">
+<html lang="en-IN" data-splash="on">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/bh-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Better Homes — Crafting Better Living. Turnkey interiors and construction in Bengaluru: design, modular work, construction, renovation and every trade in between, under one roof." />
-    <meta name="theme-color" content="#ffffff" />
     <title>Better Homes | Turnkey Interiors &amp; Construction, Bengaluru</title>
+    <meta name="description" content="Better Homes — Crafting Better Living. Turnkey interiors and construction in Bengaluru: design, modular work, construction, renovation and every trade in between, under one roof." />
+    <link rel="canonical" href="https://www.betterhomesindia.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#ffffff" />
+
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Link previews (WhatsApp, Instagram, LinkedIn, Facebook, X) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Better Homes" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="https://www.betterhomesindia.com/" />
+    <meta property="og:title" content="Better Homes | Turnkey Interiors &amp; Construction, Bengaluru" />
+    <meta property="og:description" content="Design, modular work, construction and renovation under one roof. Turnkey homes across Bengaluru." />
+    <meta property="og:image" content="https://www.betterhomesindia.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A modern home at dusk, designed and built by Better Homes" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Better Homes | Turnkey Interiors &amp; Construction, Bengaluru" />
+    <meta name="twitter:description" content="Design, modular work, construction and renovation under one roof. Turnkey homes across Bengaluru." />
+    <meta name="twitter:image" content="https://www.betterhomesindia.com/og-image.jpg" />
+
+    <!-- The splash logo is the first big paint: fetch it before the app runs -->
+    <link rel="preload" as="image" href="/bh-logo.webp" type="image/webp" fetchpriority="high" />
+    <!-- The landing still, per screen shape (matches heroFor in HouseJourney) -->
+    <link rel="preload" as="image" href="/hero/hero-mobile.webp" type="image/webp" media="(max-aspect-ratio: 4/5)" />
+    <link rel="preload" as="image" href="/hero/hero-desktop-1920.webp" type="image/webp" media="(min-aspect-ratio: 4.001/5)" />
+
+    <!-- Fonts load without holding up the first paint -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300..900&family=Geist+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" media="print" onload="this.media='all'" />
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300..900&family=Geist+Mono:wght@400;500;600&display=swap" />
+      <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" />
+    </noscript>
+
+    <!-- Business details for Google Search and Maps -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "HomeAndConstructionBusiness",
+        "@id": "https://www.betterhomesindia.com/#business",
+        "name": "Better Homes",
+        "slogan": "Crafting Better Living",
+        "description": "Turnkey interiors and construction in Bengaluru: design, modular work, construction, renovation and every trade in between, under one roof.",
+        "url": "https://www.betterhomesindia.com/",
+        "logo": "https://www.betterhomesindia.com/icon-512.png",
+        "image": "https://www.betterhomesindia.com/og-image.jpg",
+        "telephone": "+91-98864-11129",
+        "email": "hello@betterhomes.in",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "170 2nd Block, Banashankari 6th Stage 1st Block, Channasandra",
+          "addressLocality": "Bengaluru",
+          "addressRegion": "Karnataka",
+          "postalCode": "560098",
+          "addressCountry": "IN"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+            "opens": "10:00",
+            "closes": "19:00"
+          }
+        ],
+        "areaServed": [
+          { "@type": "City", "name": "Bengaluru" },
+          { "@type": "Place", "name": "Whitefield" },
+          { "@type": "Place", "name": "Koramangala" },
+          { "@type": "Place", "name": "Indiranagar" },
+          { "@type": "Place", "name": "HSR Layout" },
+          { "@type": "Place", "name": "Electronic City" }
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+91-98864-11129",
+          "contactType": "customer service",
+          "areaServed": "IN"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

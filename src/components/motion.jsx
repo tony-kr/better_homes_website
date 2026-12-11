@@ -244,8 +244,9 @@ export function CountUp({ value, duration = 1.8, delay = 0, className = '', play
   if (!m) return <span className={className}>{value}</span>;
   const shown = reduce ? target : n;
   return (
-    <span ref={ref} className={className} aria-label={String(value)}>
+    <span ref={ref} className={className}>
       <span aria-hidden="true">{m[1]}{shown.toLocaleString('en-IN')}{m[3]}</span>
+      <span className="sr-only">{String(value)}</span>
     </span>
   );
 }

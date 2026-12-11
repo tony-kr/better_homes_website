@@ -44,7 +44,7 @@ const Footer = () => {
 
         <div className="footer-grid">
           <div className="footer-column">
-            <h4 className="annotation">Services</h4>
+            <h3 className="annotation">Services</h3>
             <ul>
               <li><a href="#services">Turnkey Interiors</a></li>
               <li><a href="#services">Modular Kitchens</a></li>
@@ -55,7 +55,7 @@ const Footer = () => {
           </div>
 
           <div className="footer-column">
-            <h4 className="annotation">Studio</h4>
+            <h3 className="annotation">Studio</h3>
             <ul>
               <li><a href="#hero">About</a></li>
               <li><a href="#portfolio">Portfolio</a></li>
@@ -67,7 +67,7 @@ const Footer = () => {
           </div>
 
           <div className="footer-column">
-            <h4 className="annotation">Locations</h4>
+            <h3 className="annotation">Locations</h3>
             <ul>
               <li>Whitefield</li>
               <li>Koramangala</li>
@@ -78,7 +78,7 @@ const Footer = () => {
           </div>
 
           <div className="footer-column">
-            <h4 className="annotation">Visit</h4>
+            <h3 className="annotation">Visit</h3>
             <ul>
               <li>170 2nd Block, Banashankari 6th Stage 1st Block</li>
               <li>Channasandra, Bengaluru, Karnataka 560098</li>
@@ -104,7 +104,7 @@ const Footer = () => {
           </div>
 
           <div className="footer-column">
-            <h4 className="annotation">Follow</h4>
+            <h3 className="annotation">Follow</h3>
             <ul>
               <li><a href="https://instagram.com" target="_blank" rel="noreferrer">Instagram</a></li>
               <li><a href="https://pinterest.com" target="_blank" rel="noreferrer">Pinterest</a></li>

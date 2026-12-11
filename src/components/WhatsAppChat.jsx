@@ -73,7 +73,7 @@ export default function WhatsAppChat({ hidden = false }) {
           >
             <header className="wa-card-head">
               <span className="wa-avatar">
-                <img src="/bh-logo.png" alt="" draggable={false} />
+                <img src="/bh-logo.webp" alt="" draggable={false} />
                 <span className="wa-avatar-dot" aria-hidden="true" />
               </span>
               <span className="wa-card-who">

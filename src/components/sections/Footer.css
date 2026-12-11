@@ -68,7 +68,7 @@
   border-top: 1px solid var(--line);
 }
 
-.footer-column h4 {
+.footer-column h3 {
   font-family: var(--font-mono);
   font-weight: 400;
   color: var(--ink-dim);
@@ -157,7 +157,7 @@
     font-size: 0.8rem;
   }
 
-  .footer-column h4 {
+  .footer-column h3 {
     margin-bottom: 0.7rem;
   }
 

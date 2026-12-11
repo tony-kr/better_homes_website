@@ -137,6 +137,8 @@ const PortfolioSection = () => {
                 src={active.image}
                 alt={active.name}
                 draggable={false}
+                loading="lazy"
+                decoding="async"
                 initial={{ scale: 1.12 }}
                 animate={{ scale: 1 }}
                 transition={{ duration: 1.2, ease: EASE }}

@@ -62,7 +62,7 @@ const AUTO_ADVANCE_MS = 5500;
 const TILTS = [-2.2, 1.6, -1.2, 2];
 
 const Stars = () => (
-  <span className="story-stars" aria-label="Five out of five">
+  <span className="story-stars" role="img" aria-label="Five out of five">
     {[0, 1, 2, 3, 4].map((i) => (
       <svg key={i} width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="m12 2 2.9 6.26 6.85.72-5.12 4.6 1.45 6.72L12 16.9l-6.08 3.4 1.45-6.72L2.25 8.98l6.85-.72L12 2z" />
@@ -188,7 +188,7 @@ const StoriesSection = () => {
                 >
                   <div className="story-card-inner">
                   <button className="story-card-hit" onClick={() => go(i)} tabIndex={on ? -1 : 0} aria-label={`Show ${s.name}'s story`} />
-                  <img className="story-card-photo" src={featuredPhoto(s.photo)} alt="" draggable={false} loading="lazy" />
+                  <img className="story-card-photo" src={featuredPhoto(s.photo)} alt={`${s.scope}, ${s.project}, by Better Homes`} draggable={false} loading="lazy" />
                   <div className="story-card-body">
                     <span className="story-card-index annotation">
                       {String(i + 1).padStart(2, '0')} / {String(stories.length).padStart(2, '0')}

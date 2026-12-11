@@ -66,7 +66,7 @@ const Loading = ({ percent, ready = true }) => {
   return (
     <div className={`splash ${leaving ? 'splash-leaving' : ''}`} role="status" aria-live="polite">
       <div className="splash-inner">
-        <PixelLogo imgClassName="splash-logo" src="/bh-logo.png" alt="Better Homes" loop={false} cells={26} delay={150} />
+        <PixelLogo imgClassName="splash-logo" src="/bh-logo.webp" alt="Better Homes" loop={false} cells={26} delay={150} />
       </div>
 
       <div className="splash-foot">
