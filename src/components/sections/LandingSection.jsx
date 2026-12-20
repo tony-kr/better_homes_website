@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ESTIMATE_LINK } from '../../data/contact';
+import { openEnquiry } from '../../lib/enquiry';
 import { CountUp, EASE, MaskReveal, RotatingWord } from '../motion';
 import './LandingSection.css';
 
@@ -62,7 +63,7 @@ const LandingSection = ({ onNavigate, revealed = true }) => (
         </h1>
 
         <div className="landing-cta">
-          <a className="btn-primary" href={ESTIMATE_LINK} target="_blank" rel="noreferrer">
+          <a className="btn-primary" href={ESTIMATE_LINK} target="_blank" rel="noreferrer" onClick={openEnquiry} aria-haspopup="dialog">
             Get a free estimate
             <span className="arrow" aria-hidden="true">→</span>
           </a>

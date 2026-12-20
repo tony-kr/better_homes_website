@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { MaskReveal, ScrollHighlight, rise } from '../motion';
 import './ServicesSection.css';
 import { sheetNumber } from '../../data/journey';
+import { openEnquiry } from '../../lib/enquiry';
 
 const sheet = sheetNumber('services');
 
@@ -67,7 +68,7 @@ const ServicesSection = ({ onNavigate }) => (
           contractors.
         </ScrollHighlight>
         <motion.div {...rise(0.3)}>
-          <button className="btn-primary" onClick={() => onNavigate?.('estimate')}>
+          <button className="btn-primary" onClick={openEnquiry} aria-haspopup="dialog">
             Get a free estimate <span className="arrow" aria-hidden="true">→</span>
           </button>
         </motion.div>

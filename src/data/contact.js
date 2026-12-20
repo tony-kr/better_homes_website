@@ -6,8 +6,14 @@
 export const WHATSAPP_NUMBER = '919886411129';
 export const WHATSAPP_DISPLAY = '+91 98864 11129';
 
-export const PHONE_NUMBER = '+919886411129';
-export const PHONE_DISPLAY = '+91 98864 11129';
+export const PHONE_NUMBER = '+917996665588';
+export const PHONE_DISPLAY = '+91 79966 65588';
+
+/* The studio's own profiles; every "Follow" list reads from here */
+export const SOCIALS = [
+  { label: 'Instagram', link: 'https://www.instagram.com/better.homess/' },
+  { label: 'Facebook', link: 'https://www.facebook.com/share/1ERMMFRgFZ/' }
+];
 
 export const EMAIL = 'hello@betterhomes.in';
 

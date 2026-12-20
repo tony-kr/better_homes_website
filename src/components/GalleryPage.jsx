@@ -11,6 +11,7 @@ import {
 import BeforeAfter from './BeforeAfter';
 import { WhatsAppIcon } from './icons';
 import { whatsappLink } from '../data/contact';
+import { openEnquiry } from '../lib/enquiry';
 import './GalleryPage.css';
 
 /*
@@ -277,7 +278,7 @@ const GalleryPage = () => {
         <p className="annotation">
           Like what you see? <span className="tick">→</span>
         </p>
-        <a href="#estimate" className="btn-primary">
+        <a href="#estimate" className="btn-primary" onClick={openEnquiry} aria-haspopup="dialog">
           Get free estimate <span className="arrow">→</span>
         </a>
       </footer>

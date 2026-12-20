@@ -5,6 +5,7 @@ import { useLoading } from './context/LoadingContext';
 import HouseJourney, { JOURNEY_IDS, heroFor } from './components/HouseJourney';
 import LaserPointer from './components/LaserPointer';
 import WhatsAppChat from './components/WhatsAppChat';
+import EnquiryPopup from './components/EnquiryPopup';
 import Loading from './components/sections/Loading';
 import LandingSection from './components/sections/LandingSection';
 import HeroSection from './components/sections/HeroSection';
@@ -17,6 +18,7 @@ import EstimateSection from './components/sections/EstimateSection';
 import Footer from './components/sections/Footer';
 import StaggeredMenu from './components/sections/StaggeredMenu';
 import { walkRooms } from './data/rooms';
+import { SOCIALS } from './data/contact';
 import './App.css';
 
 const GalleryPage = lazy(() => import('./components/GalleryPage'));
@@ -44,11 +46,6 @@ const menuItems = [
   { label: 'Contact', ariaLabel: 'Get in touch', link: '#footer' }
 ];
 
-const socialItems = [
-  { label: 'Instagram', link: 'https://instagram.com' },
-  { label: 'Pinterest', link: 'https://pinterest.com' },
-  { label: 'LinkedIn', link: 'https://linkedin.com' }
-];
 
 const routeFromHash = () => (window.location.hash.startsWith('#/gallery') ? 'gallery' : 'home');
 
@@ -195,6 +192,7 @@ function App() {
   // Intercept in-page anchors so Lenis animates them (works from both pages)
   useEffect(() => {
     const handleAnchorClick = (e) => {
+      if (e.defaultPrevented) return; // already handled (e.g. opens the enquiry)
       const anchor = e.target.closest('a[href^="#"]');
       if (!anchor) return;
       const href = anchor.getAttribute('href');
@@ -253,11 +251,14 @@ function App() {
 
       <WhatsAppChat hidden={isLoading} />
 
+      {/* Opens 3 s after the landing is revealed, once per session */}
+      <EnquiryPopup armed={!isLoading && route === 'home'} delay={3000} />
+
       <StaggeredMenu
         isFixed={true}
         position="right"
         items={menuItems}
-        socialItems={socialItems}
+        socialItems={SOCIALS}
         displaySocials={true}
         displayItemNumbering={true}
         menuButtonColor={darkTone ? '#ffffff' : '#14171b'}

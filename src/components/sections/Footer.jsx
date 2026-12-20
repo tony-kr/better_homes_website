@@ -5,7 +5,8 @@ import {
   PHONE_DISPLAY,
   WHATSAPP_DISPLAY,
   EMAIL,
-  STUDIO_HOURS
+  STUDIO_HOURS,
+  SOCIALS
 } from '../../data/contact';
 import { MaskReveal } from '../motion';
 import './Footer.css';
@@ -106,9 +107,9 @@ const Footer = () => {
           <div className="footer-column">
             <h3 className="annotation">Follow</h3>
             <ul>
-              <li><a href="https://instagram.com" target="_blank" rel="noreferrer">Instagram</a></li>
-              <li><a href="https://pinterest.com" target="_blank" rel="noreferrer">Pinterest</a></li>
-              <li><a href="https://linkedin.com" target="_blank" rel="noreferrer">LinkedIn</a></li>
+              {SOCIALS.map((s) => (
+                <li key={s.label}><a href={s.link} target="_blank" rel="noreferrer">{s.label}</a></li>
+              ))}
             </ul>
           </div>
         </div>
