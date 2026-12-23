@@ -243,7 +243,7 @@ export default function HouseJourney({ activeSection }) {
     >
       <img
         className="journey-poster"
-        src={`/models/${inRoom ? room.id : 'exterior'}-preview.webp`}
+        src={`/models/${inRoom ? room.id : 'exterior'}-view.webp`}
         alt=""
       />
       <div

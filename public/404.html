@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found | Better Homes</title>
+    <meta name="robots" content="noindex" />
+    <script>
+      // Phones capitalise addresses: /LivingRoom is /livingroom
+      var low = location.pathname.toLowerCase();
+      if (low !== location.pathname) location.replace(low + location.search + location.hash);
+    </script>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 1.2rem; padding: 2rem; font: 400 1.1rem/1.6 system-ui, sans-serif; color: #0f0f10; }
+      h1 { margin: 0; font-size: 2.4rem; line-height: 1.1; }
+      a { color: #d7141e; }
+    </style>
+  </head>
+  <body>
+    <h1>We can't find that page</h1>
+    <div>Try <a href="/">the home page</a>, <a href="/livingroom">living rooms</a>, <a href="/modularkitchen">modular kitchens</a> or <a href="/bedroom">bedrooms</a>.</div>
+  </body>
+</html>

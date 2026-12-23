@@ -23,7 +23,7 @@ import './EnquiryPopup.css';
 */
 
 const SEEN_KEY = 'bh-enquiry-seen';
-const SCOPES = ['Full home', 'Kitchen', 'Wardrobes', 'Living', 'Construction', 'Renovation'];
+const SCOPES = ['Full home', 'Kitchen', 'Wardrobes', 'Living', 'Bedroom', 'Construction', 'Renovation'];
 const PROOF = [
   { value: '500+', label: 'Homes delivered' },
   { value: '45 days', label: 'Average handover' },
@@ -55,7 +55,7 @@ const enquiryMessage = ({ name, phone, area, scopes }) => {
   ].join('\n');
 };
 
-export default function EnquiryPopup({ armed, delay = 3000 }) {
+export default function EnquiryPopup({ armed, delay = 3000, proof = true }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', area: '', scopes: [] });
@@ -80,7 +80,10 @@ export default function EnquiryPopup({ armed, delay = 3000 }) {
 
   // "Get a free estimate" buttons open it on demand, any time
   useEffect(() => {
-    const onOpen = () => {
+    const onOpen = (e) => {
+      // A room page asks with its own room already ticked
+      const scope = e.detail?.scope;
+      if (SCOPES.includes(scope)) setForm((f) => (f.scopes.includes(scope) ? f : { ...f, scopes: [...f.scopes, scope] }));
       markSeen(); // asked for it: the timed opening is no longer needed
       returnFocus.current = document.activeElement;
       setSent(false);
@@ -235,14 +238,14 @@ export default function EnquiryPopup({ armed, delay = 3000 }) {
                   .
                 </motion.span>
               </p>
-              <motion.ul className="enq-proof" {...rise(1.7)}>
+              {proof && <motion.ul className="enq-proof" {...rise(1.7)}>
                 {PROOF.map((p) => (
                   <li key={p.label}>
                     <strong>{p.value}</strong>
                     <span>{p.label}</span>
                   </li>
                 ))}
-              </motion.ul>
+              </motion.ul>}
             </div>
 
             {/* ----------------------------------------------- the enquiry */}

@@ -15,7 +15,7 @@ export const SOCIALS = [
   { label: 'Facebook', link: 'https://www.facebook.com/share/1ERMMFRgFZ/' }
 ];
 
-export const EMAIL = 'hello@betterhomes.in';
+export const EMAIL = 'Info@betterhomesindia.com';
 
 export const STUDIO_ADDRESS =
   '170 2nd Block, Banashankari 6th Stage 1st Block, Channasandra, Bengaluru, Karnataka 560098';

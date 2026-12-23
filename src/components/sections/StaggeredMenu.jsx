@@ -17,6 +17,7 @@ export const StaggeredMenu = ({
   accentColor = '#5227FF',
   changeMenuColorOnOpen = true,
   isFixed = false,
+  homeHref = '#landing',
   closeOnClickAway = true,
   onMenuOpen,
   onMenuClose
@@ -385,7 +386,7 @@ export const StaggeredMenu = ({
       <header className="staggered-menu-header" aria-label="Main navigation header">
         <a
           className={'sm-logo' + (scrolled && !open ? ' sm-logo--scrolled' : '')}
-          href="#landing"
+          href={homeHref}
           aria-label="Better Homes — go to home"
           onClick={closeMenu}
         >

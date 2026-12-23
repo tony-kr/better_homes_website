@@ -1,8 +1,8 @@
-import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Component, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
-import home from '../data/premiumHome.json';
+import light from '../data/houseLight.json';
 import { TOUR_PATHS, STOPS, JOURNEY_IDS } from '../data/journey';
 import { buildTourGraph, shortestRoute, measureRoute, sampleRoute } from '../lib/tourRoutes';
 
@@ -14,16 +14,13 @@ import { buildTourGraph, shortestRoute, measureRoute, sampleRoute } from '../lib
   it off the first load is what makes the page quick to open on a phone.
 */
 
-const SKY = '/sky/golden-sky.webp';
-const SKY_MOBILE = '/sky/golden-sky-mobile.webp';
-const EXTERIOR = '/models/exterior.glb';
-const DOOR = '/models/door.glb';
+const SKY = '/light/sky.webp';
+const SKY_MOBILE = '/light/sky-mobile.webp';
+const DOOR = '/models/home-door.glb';
 const DRACO = '/draco/';
 // Where the walk stands before the living room's doors
 const ENTRY_AT = JOURNEY_IDS.indexOf('entry');
-// Baked door leaves are drawn unlit; this brings them to the level of the
-// lightmapped walls around them (three divides lightmapped diffuse by pi)
-const DOOR_GAIN = 0.72;
+const ZONES = Object.keys(light.zones);
 const graph = buildTourGraph(TOUR_PATHS);
 const N = JOURNEY_IDS.length;
 
@@ -55,105 +52,209 @@ class SceneBoundary extends Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-/* ------------------------------------------------------------------ model */
-function House({ mobile, onReady }) {
-  const { scene } = useGLTF(home.model, DRACO);
-  const lightmap = useTexture(mobile ? home.mobileLightmap : home.lightmap);
-  const { gl } = useThree();
-  const maxAniso = gl.capabilities.getMaxAnisotropy();
+/* ------------------------------------------------------------------ look */
+/*
+  Film response. The house is lit and approved in Blender under AgX with a
+  medium-high contrast look; three ships plain AgX, so the contrast and a
+  little colour are put back here. ACES (the old curve) pushed lamps and wood
+  towards orange, one of the things that read as a render.
+*/
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  `vec3 CustomToneMapping( vec3 color ) {
+    vec3 c = max( AgXToneMapping( color ), 0.0 );
+    c = pow( c, vec3( 1.32 ) ) * 1.1;
+    float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    return clamp( mix( vec3( l ), c, 1.1 ), 0.0, 1.0 );
+  }`
+);
 
-  const prepared = useMemo(() => {
-    const clone = scene.clone(true);
-    lightmap.flipY = false;
-    lightmap.colorSpace = THREE.SRGBColorSpace;
-    lightmap.channel = 1;
-    lightmap.anisotropy = maxAniso;
-    lightmap.minFilter = THREE.LinearMipmapLinearFilter;
-    lightmap.magFilter = THREE.LinearFilter;
-    clone.traverse((o) => {
-      if (!o.isMesh) return;
-      const materials = Array.isArray(o.material) ? o.material : [o.material];
-      const next = materials.map((original) => {
-        const m = original.clone();
-        // The atlas carries baked fixture and daylight irradiance. The sky
-        // environment supplies view-dependent specular on top of it.
-        if (o.geometry.attributes.uv1 && !/Glass|Water/.test(m.name)) {
-          m.lightMap = lightmap;
-          m.lightMapIntensity = 2.05;
-        }
-        m.envMapIntensity = 0.22;
-        // Foliage carries no lightmap (it ships as its own mesh, see
-        // export_web.py): the sky lights it, warmed to sit with the rooms
-        if (o.name.includes('Foliage')) {
-          m.envMapIntensity = 1.1;
-          if (m.color) m.color.multiplyScalar(1.15);
-        }
-        if (/Glass/.test(m.name)) {
-          m.transmission = 0;
-          m.transparent = true;
-          m.opacity = 0.1;
-          m.depthWrite = false;
-          m.roughness = 0.06;
-          m.metalness = 0;
-          m.side = THREE.DoubleSide;
-          m.envMapIntensity = 1.1;
-        }
-        for (const tex of [m.map, m.normalMap, m.roughnessMap]) {
-          if (tex) tex.anisotropy = maxAniso;
-        }
-        m.needsUpdate = true;
-        return m;
-      });
-      o.material = Array.isArray(o.material) ? next : next[0];
-    });
-    return clone;
-  }, [scene, lightmap, maxAniso]);
+/*
+  Reflections that belong to the room. Each zone has a panorama taken from
+  inside it (blender/premium-home/bake_rooms.py); bending the reflected ray to
+  meet the room's walls keeps windows and lamps in place on the floor as you
+  walk past. The lightmap already holds all the soft light, so the panorama
+  adds only shine, and less of it in corners the light does not reach.
+*/
+const ENV_PARS = THREE.ShaderChunk.envmap_physical_pars_fragment
+  .replace('return PI * envMapColor.rgb * envMapIntensity;', 'return vec3( 0.0 );')
+  .replace(
+    'vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );',
+    `#ifdef ROOM_BOX
+      vec3 at = cameraPosition - inverseTransformDirection( vViewPosition, viewMatrix ) * length( vViewPosition );
+      vec3 far = ( mix( roomMin, roomMax, step( 0.0, reflectVec ) ) - at ) / ( abs( reflectVec ) + 1e-5 ) * sign( reflectVec + 1e-6 );
+      float reach = max( 0.0, min( min( far.x, far.y ), far.z ) );
+      reflectVec = normalize( at + reflectVec * reach - roomProbe );
+    #endif
+    vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );`
+  );
+const LIGHT_MAPS = `${THREE.ShaderChunk.lights_fragment_maps}
+  #if defined( USE_LIGHTMAP ) && defined( RE_IndirectSpecular )
+    // Weave, grain and pores: a lightmap has no direction, so lean the light
+    // a little towards wherever the relief faces (down from the windows)
+    vec3 lean = normalize( ( viewMatrix * vec4( 0.35, 0.8, 0.48, 0.0 ) ).xyz );
+    irradiance *= clamp( 1.0 + 1.5 * dot( normal - nonPerturbedNormal, lean ), 0.45, 1.5 );
+    radiance *= mix( 0.2, 1.0, smoothstep( 0.0, 0.35, dot( lightMapTexel.rgb, vec3( 0.333 ) ) * LIGHT_PEAK ) );
+  #endif`;
 
-  useEffect(() => {
-    onReady(true);
-    return () => {
-      prepared.traverse((o) => {
-        if (!o.isMesh) return;
-        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
-      });
-    };
-  }, [prepared, onReady]);
-
-  return <primitive object={prepared} />;
+function roomShader(material, zone) {
+  const z = light.zones[zone];
+  const boxed = zone !== 'outside';
+  material.defines = { ...material.defines, LIGHT_PEAK: light.peak.toFixed(1), ...(boxed ? { ROOM_BOX: '' } : {}) };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.roomMin = { value: new THREE.Vector3(...z.min) };
+    shader.uniforms.roomMax = { value: new THREE.Vector3(...z.max) };
+    shader.uniforms.roomProbe = { value: new THREE.Vector3(...z.probe) };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 roomMin;\nuniform vec3 roomMax;\nuniform vec3 roomProbe;')
+      .replace('#include <envmap_physical_pars_fragment>', ENV_PARS)
+      .replace('#include <lights_fragment_maps>', LIGHT_MAPS);
+  };
+  material.customProgramCacheKey = () => `room-${boxed}`;
 }
 
-/* ------------------------------------------------------- exterior dressing */
+/* ------------------------------------------------------------------ model */
+const lightmapFiles = (mobile) => ZONES.map((z) => `/light/${z}${mobile ? '-mobile' : ''}.webp`);
+// The back rooms are only glimpsed through doorways; they borrow the hall's
+const PROBES = ZONES.filter((z) => z !== 'rest');
+const PROBE_FILES = PROBES.map((z) => `/light/${z}-probe.webp`);
+
+// Decoded off the main thread, so a 4K lightmap never holds up a scroll
+const asBitmap = (loader) => loader.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
+
 /*
-  The shipped model is interior-first, so the outside gets its roof, glazing
-  frames, terrace, pool and landscape from a separate 37 KB file. Lit purely
-  by the sky, no lightmap, so it costs almost nothing.
+  Everything a room needs (textures, shaders, geometry) is handed to the
+  graphics chip a little per frame while the landing still covers the house.
+  Left to three it all happens the moment a room first comes into view,
+  which is a visible stutter at the living room doors and on the patio.
 */
-function Exterior() {
-  const { scene } = useGLTF(EXTERIOR, DRACO);
-  const { gl } = useThree();
+async function warmUp({ gl, scene, camera, house, visibleRef, live }) {
+  const meshes = [];
+  const textures = new Set();
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.frustumCulled) meshes.push(o);
+    for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'lightMap']) {
+      if (o.material[key]) textures.add(o.material[key]);
+    }
+  });
+  await gl.compileAsync(scene, camera);
+  for (const texture of textures) {
+    await nextFrame();
+    if (!live()) return;
+    gl.initTexture(texture);
+  }
+  for (let i = 0; i < meshes.length; i += 6) {
+    await nextFrame();
+    if (!live()) return;
+    // Someone is already in the house (a #living link): just show it
+    if (visibleRef.current) break;
+    const batch = new Set(meshes.slice(i, i + 6));
+    const were = meshes.map((m) => m.visible);
+    house.visible = true;
+    meshes.forEach((m) => { m.visible = batch.has(m); m.frustumCulled = false; });
+    gl.render(scene, camera);
+    meshes.forEach((m, n) => { m.visible = were[n]; m.frustumCulled = true; });
+    house.visible = false;
+  }
+}
+
+function House({ mobile, onReady, visibleRef }) {
+  const { scene } = useGLTF(light.model, DRACO);
+  const { scene: foliage } = useGLTF(light.leaves, DRACO);
+  const bitmaps = useLoader(THREE.ImageBitmapLoader, lightmapFiles(mobile), asBitmap);
+  const maps = useMemo(() => bitmaps.map((b) => new THREE.Texture(b)), [bitmaps]);
+  const panoramas = useTexture(PROBE_FILES);
+  const { gl, scene: root, camera, invalidate } = useThree();
   const maxAniso = gl.capabilities.getMaxAnisotropy();
+
+  const probes = useMemo(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const targets = {};
+    PROBES.forEach((z, i) => {
+      panoramas[i].mapping = THREE.EquirectangularReflectionMapping;
+      panoramas[i].colorSpace = THREE.SRGBColorSpace;
+      targets[z] = pmrem.fromEquirectangular(panoramas[i]);
+    });
+    pmrem.dispose();
+    return targets;
+  }, [gl, panoramas]);
+  useEffect(() => () => Object.values(probes).forEach((t) => t.dispose()), [probes]);
 
   const prepared = useMemo(() => {
     const clone = scene.clone(true);
+    clone.add(foliage.clone(true));
+    maps.forEach((map) => {
+      map.flipY = false;
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.channel = 1;
+      map.anisotropy = 4;
+      map.needsUpdate = true;
+    });
+    const probeFor = (zone) => (probes[zone] || probes.gallery).texture;
     clone.traverse((o) => {
       if (!o.isMesh) return;
-      const m = Array.isArray(o.material) ? o.material[0] : o.material;
-      if (!m) return;
-      m.envMapIntensity = 1.0;
-      if (/Water/i.test(m.name)) {
-        // Still water is mostly a mirror of the sky at this hour
-        m.roughness = 0.03;
-        m.metalness = 0.25;
-        m.envMapIntensity = 2.4;
+      let node = o;
+      while (node && !/^(Room|Leaf|Glass|Water)/.test(node.name)) node = node.parent;
+      const [kind, zone] = (node?.name || '').split('_');
+      const original = o.material;
+
+      if (kind === 'Leaf') {
+        // Leaves carry their baked light per vertex and are drawn unlit
+        o.material = new THREE.MeshBasicMaterial({
+          name: original.name,
+          map: original.map,
+          color: original.color.clone().multiplyScalar(light.peak * 1.25),
+          vertexColors: true,
+          side: THREE.DoubleSide
+        });
+        return;
       }
-      if (/Lawn|Hedge|Canopy/i.test(m.name)) m.envMapIntensity = 0.7;
+
+      const m = original.clone();
+      if (kind === 'Glass') {
+        Object.assign(m, { transmission: 0, transparent: true, opacity: 0.14, depthWrite: false, roughness: 0.03, metalness: 0, side: THREE.DoubleSide });
+        m.envMap = probeFor('living');
+        m.envMapIntensity = light.probePeak;
+        roomShader(m, 'living');
+      } else if (kind === 'Water') {
+        Object.assign(m, { transmission: 0, roughness: 0.04, metalness: 0.2 });
+        m.envMap = probeFor('outside');
+        m.envMapIntensity = light.probePeak;
+      } else {
+        m.lightMap = maps[ZONES.indexOf(zone)];
+        // Blender bakes a white wall's radiance; three divides by pi
+        m.lightMapIntensity = light.peak * Math.PI;
+        m.envMap = probeFor(zone);
+        m.envMapIntensity = light.probePeak;
+        roomShader(m, zone);
+      }
       for (const tex of [m.map, m.normalMap, m.roughnessMap]) {
-        if (tex) tex.anisotropy = maxAniso;
+        if (tex) tex.anisotropy = Math.min(8, maxAniso);
       }
-      m.needsUpdate = true;
+      o.material = m;
     });
     return clone;
-  }, [scene, maxAniso]);
+  }, [scene, foliage, maps, probes, maxAniso]);
+
+  // Hidden until it is ready to draw without a pause; the still stands in
+  useLayoutEffect(() => { prepared.visible = false; }, [prepared]);
+  useEffect(() => {
+    let alive = true;
+    warmUp({ gl, scene: root, camera, house: prepared, visibleRef, live: () => alive })
+      .catch(() => {})
+      .then(() => {
+        if (!alive) return;
+        prepared.visible = true;
+        invalidate();
+        onReady(true);
+      });
+    return () => {
+      alive = false;
+      prepared.traverse((o) => { if (o.isMesh) o.material.dispose(); });
+    };
+  }, [prepared, onReady, gl, root, camera, invalidate, visibleRef]);
 
   return <primitive object={prepared} />;
 }
@@ -172,12 +273,29 @@ function Rig({ progressRef, camProgressRef, visibleRef, invalidateRef, reducedMo
     target: new THREE.Vector3(),
     a: new THREE.Vector3(),
     b: new THREE.Vector3(),
-    ahead: new THREE.Vector3()
+    ahead: new THREE.Vector3(),
+    turn: new THREE.Quaternion(),
+    euler: new THREE.Euler()
   }), []);
 
   const smoothed = useRef(0);
   const lastFrame = useRef(0);
   const settle = useRef(0);
+  // Where the walk is facing, before the visitor's own glance is added
+  const facing = useRef(new THREE.Quaternion());
+  const glance = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+
+  /* A turn of the head: the view follows the mouse by a few degrees */
+  useEffect(() => {
+    if (reducedMotion || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
+    const onMove = (e) => {
+      glance.current.tx = (e.clientX / window.innerWidth) * 2 - 1;
+      glance.current.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      if (visibleRef.current) invalidate();
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [invalidate, reducedMotion, visibleRef]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.08);
@@ -223,7 +341,16 @@ function Rig({ progressRef, camProgressRef, visibleRef, invalidateRef, reducedMo
 
     scratch.dummy.position.copy(camera.position);
     scratch.dummy.lookAt(scratch.target);
-    camera.quaternion.slerp(scratch.dummy.quaternion, reducedMotion || stale ? 1 : 1 - Math.exp(-dt * 6));
+    facing.current.slerp(scratch.dummy.quaternion, reducedMotion || stale ? 1 : 1 - Math.exp(-dt * 6));
+    const g = glance.current;
+    g.x = THREE.MathUtils.damp(g.x, g.tx, 3.5, dt);
+    g.y = THREE.MathUtils.damp(g.y, g.ty, 3.5, dt);
+    camera.quaternion.copy(facing.current).multiply(
+      scratch.turn.setFromEuler(scratch.euler.set(-g.y * 0.022, -g.x * 0.045, 0))
+    );
+    // Footsteps: a centimetre of rise per stride, by distance walked so it
+    // stops the moment the scroll does, and never felt while standing
+    if (!reducedMotion) camera.position.y += Math.sin((d / 0.72) * Math.PI) ** 2 * 0.012 * travelling;
 
     const narrow = size.width / size.height < 0.85;
     camera.fov = THREE.MathUtils.lerp(a.fov, b.fov, t) + (narrow ? 12 : 0);
@@ -234,7 +361,8 @@ function Rig({ progressRef, camProgressRef, visibleRef, invalidateRef, reducedMo
     // house is actually on screen
     if (Math.abs(smoothed.current - progressRef.current) > 1e-4) settle.current = 45;
     if (settle.current > 0) settle.current -= 1;
-    if (visibleRef.current && settle.current > 0) invalidate();
+    const turning = Math.abs(g.tx - g.x) + Math.abs(g.ty - g.y) > 0.002;
+    if (visibleRef.current && (settle.current > 0 || turning)) invalidate();
   });
 
   return null;
@@ -242,38 +370,40 @@ function Rig({ progressRef, camProgressRef, visibleRef, invalidateRef, reducedMo
 
 /* ------------------------------------------------------------------- sky */
 /*
-  drei's Environment picks a loader by file extension and does not know
-  .webp, so the sky is wired by hand. The raw equirect stays as the crisp
-  background; a PMREM copy does the lighting, which is what gives roughness
-  aware reflections on the glass and the stone.
+  The backdrop is the same sunset the rooms were lit by, drawn on a far
+  sphere rather than as scene.background so it goes through the same film
+  response as everything indoors.
 */
 function Sky({ file }) {
   const texture = useTexture(file);
-  const { scene, gl } = useThree();
-
-  useEffect(() => {
-    texture.mapping = THREE.EquirectangularReflectionMapping;
+  const material = useMemo(() => {
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    return new THREE.ShaderMaterial({
+      uniforms: { sky: { value: texture }, gain: { value: light.skyPeak } },
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+      fragmentShader: `uniform sampler2D sky; uniform float gain; varying vec3 dir;
+        void main() {
+          vec3 d = normalize( dir );
+          vec2 at = vec2( atan( d.z, d.x ) * 0.15915494 + 0.5, asin( clamp( d.y, -1.0, 1.0 ) ) * 0.31830989 + 0.5 );
+          gl_FragColor = vec4( texture2D( sky, at ).rgb * gain, 1.0 );
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+    });
+  }, [texture]);
+  useEffect(() => () => material.dispose(), [material]);
 
-    const pmrem = new THREE.PMREMGenerator(gl);
-    pmrem.compileEquirectangularShader();
-    const env = pmrem.fromEquirectangular(texture).texture;
-
-    const previousBg = scene.background;
-    const previousEnv = scene.environment;
-    scene.background = texture;
-    scene.environment = env;
-
-    return () => {
-      scene.background = previousBg;
-      scene.environment = previousEnv;
-      env.dispose();
-      pmrem.dispose();
-    };
-  }, [texture, scene, gl]);
-
-  return null;
+  return (
+    <mesh material={material} renderOrder={-1} frustumCulled={false}>
+      <sphereGeometry args={[400, 48, 24]} />
+    </mesh>
+  );
 }
 
 /* ----------------------------------------------------------------- world */
@@ -334,7 +464,7 @@ function Door({ camProgressRef }) {
             map.colorSpace = THREE.SRGBColorSpace;
             map.anisotropy = gl.capabilities.getMaxAnisotropy();
           }
-          o.material = new THREE.MeshBasicMaterial({ map, color: new THREE.Color(DOOR_GAIN, DOOR_GAIN, DOOR_GAIN) });
+          o.material = new THREE.MeshBasicMaterial({ map });
         }
       }
       if (o.name === 'DoorLeft' || o.name === 'DoorRight') leaves[o.name] = { node: o, x: o.position.x };
@@ -355,45 +485,153 @@ function Door({ camProgressRef }) {
   return <primitive object={door.clone} />;
 }
 
-function World({ mobile, onReady, ...rig }) {
+/*
+  On a slower machine, trade a little sharpness for a smooth walk: if a run
+  of scrolled frames averages under ~45fps, step the resolution down.
+*/
+function KeepSmooth({ visibleRef, onSlow }) {
+  const run = useRef({ n: 0, ms: 0 });
+  useFrame((_, delta) => {
+    const ms = delta * 1000;
+    const r = run.current;
+    // Gaps are the canvas resting between scrolls, not slowness
+    if (!visibleRef.current || ms > 120) { r.n = 0; r.ms = 0; return; }
+    r.n += 1;
+    r.ms += ms;
+    if (r.n < 40) return;
+    if (r.ms / r.n > 22) onSlow();
+    r.n = 0;
+    r.ms = 0;
+  });
+  return null;
+}
+
+// A room page keeps its still on top until the scene is ready, so the warm-up
+// can always take its time there
+const UNDER_STILL = { current: false };
+
+const DPR_STEPS = [1.25, 1, 0.8];
+
+function World({ mobile, onReady, onSlow, ...rig }) {
   return (
     <>
-      {/* The sky is both backdrop and reflection source, so the sunset reads
-          through every window from inside the house. */}
       <Sky file={mobile ? SKY_MOBILE : SKY} />
-      <ambientLight intensity={0.035} color="#efe7db" />
-      <hemisphereLight args={['#ffd7a6', '#3d4632', 0.42]} />
-      <House mobile={mobile} onReady={onReady} />
-      <Exterior />
+      {/* Only the live door glass and pulls take these; the house is baked */}
+      <hemisphereLight args={['#ffe3c4', '#6b5a48', 1.1]} />
+      <House mobile={mobile} onReady={onReady} visibleRef={rig.view ? UNDER_STILL : rig.visibleRef} />
       <Door camProgressRef={rig.camProgressRef} />
-      <Rig {...rig} />
+      {rig.view ? <RoomRig {...rig} /> : <Rig {...rig} />}
+      <KeepSmooth visibleRef={rig.visibleRef} onSlow={onSlow} />
     </>
   );
 }
 
+/* ------------------------------------------------------------- one room */
+/*
+  The room pages (RoomPage): the camera stands in one room and turns its head
+  to whatever the dial is pointing at, leaning in a little as it does.
+*/
+function RoomRig({ view, focusRef, onProject, visibleRef, invalidateRef, reducedMotion }) {
+  const { camera, size, invalidate } = useThree();
+  useEffect(() => {
+    invalidateRef.current = invalidate;
+    return () => { invalidateRef.current = null; };
+  }, [invalidate, invalidateRef]);
+
+  const s = useMemo(() => ({
+    home: new THREE.Vector3(...view.position),
+    look: new THREE.Vector3(...view.target),
+    target: new THREE.Vector3(...view.target),
+    lean: 0,
+    glance: { x: 0, y: 0, tx: 0, ty: 0 },
+    turn: new THREE.Quaternion(),
+    euler: new THREE.Euler(),
+    v: new THREE.Vector3()
+  }), [view]);
+
+  useEffect(() => {
+    if (reducedMotion || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
+    const onMove = (e) => {
+      s.glance.tx = (e.clientX / window.innerWidth) * 2 - 1;
+      s.glance.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      if (visibleRef.current) invalidate();
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [s, invalidate, reducedMotion, visibleRef]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const focus = focusRef.current;
+    const to = s.v.fromArray(focus || view.target);
+    const ease = reducedMotion ? 1 : 1 - Math.exp(-dt * 4.2);
+    s.target.lerp(to, ease);
+    s.lean += ((focus ? 0.14 : 0) - s.lean) * ease;
+    const left = s.target.distanceTo(to) + Math.abs((focus ? 0.14 : 0) - s.lean);
+    const g = s.glance;
+    g.x = THREE.MathUtils.damp(g.x, g.tx, 3.5, dt);
+    g.y = THREE.MathUtils.damp(g.y, g.ty, 3.5, dt);
+
+    camera.position.copy(s.home).lerp(s.target, s.lean);
+    camera.position.y = s.home.y;
+    camera.lookAt(s.target);
+    camera.quaternion.multiply(s.turn.setFromEuler(s.euler.set(-g.y * 0.02, -g.x * 0.04, 0)));
+    const tall = size.width / size.height < 0.85;
+    camera.fov = view.fov + (tall ? 14 : 0);
+    // Slide the picture into the clear space: right of the words on a wide
+    // screen, below them on a phone
+    const { width: w, height: h } = size;
+    if (tall) camera.setViewOffset(w, h, 0, -h * 0.09, w, h);
+    else camera.setViewOffset(w, h, -w * 0.4 * s.lean, 0, w, h);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    if (focus) {
+      s.v.fromArray(focus).project(camera);
+      onProject((s.v.x * 0.5 + 0.5) * size.width, (-s.v.y * 0.5 + 0.5) * size.height);
+    }
+    const turning = Math.abs(g.tx - g.x) + Math.abs(g.ty - g.y) > 0.002;
+    if (visibleRef.current && (left > 0.001 || turning)) invalidate();
+  });
+  return null;
+}
+
+// Past the entry, so the living room's doors stand open
+const DOORS_OPEN = { current: ENTRY_AT + 1 };
+
+export function RoomScene({ view, mobile, onReady, onError, ...rig }) {
+  return (
+    <HouseScene mobile={mobile} onReady={onReady} onError={onError} view={view} camProgressRef={DOORS_OPEN} {...rig} />
+  );
+}
+
 export default function HouseScene({ mobile, onReady, onError, ...rig }) {
+  const [step, setStep] = useState(0);
+  const onSlow = useCallback(() => setStep((s) => Math.min(s + 1, DPR_STEPS.length - 1)), []);
   return (
     <SceneBoundary onError={onError}>
       <Canvas
         // The walk is fill-rate bound: 1.25x keeps retina scrolling at 60fps
         // (2x held it near 30), and the scrims hide the difference
-        dpr={[1, 1.25]}
+        dpr={Math.min(window.devicePixelRatio || 1, DPR_STEPS[step])}
         frameloop="demand"
-        camera={{ position: STOPS.landing.position, fov: STOPS.landing.fov, near: 0.05, far: 600 }}
-        gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false, logarithmicDepthBuffer: true }}
+        camera={{ position: STOPS.landing.position, fov: STOPS.landing.fov, near: 0.1, far: 450 }}
+        // No logarithmic depth buffer: it stops the GPU skipping hidden surfaces
+        // and made every frame three to four times slower
+        gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false }}
         onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.0;
+          gl.toneMapping = THREE.CustomToneMapping;
+          gl.toneMappingExposure = light.exposure;
         }}
       >
         <Suspense fallback={null}>
-          <World mobile={mobile} onReady={onReady} {...rig} />
+          <World mobile={mobile} onReady={onReady} onSlow={onSlow} {...rig} />
         </Suspense>
       </Canvas>
     </SceneBoundary>
   );
 }
 
-useGLTF.preload(home.model, DRACO);
-useGLTF.preload(EXTERIOR, DRACO);
+useGLTF.preload(light.model, DRACO);
+useGLTF.preload(light.leaves, DRACO);
 useGLTF.preload(DOOR, DRACO);

@@ -39,6 +39,9 @@ const menuItems = [
   { label: 'About', ariaLabel: 'Learn about us', link: '#hero' },
   { label: 'Services', ariaLabel: 'What we design', link: '#services' },
   { label: 'Walk the house', ariaLabel: 'Start the walkthrough', link: '#living' },
+  { label: 'Living Room', ariaLabel: 'Living room interiors', link: '/livingroom' },
+  { label: 'Modular Kitchen', ariaLabel: 'Modular kitchens', link: '/modularkitchen' },
+  { label: 'Bedroom', ariaLabel: 'Bedroom interiors', link: '/bedroom' },
   { label: 'Portfolio', ariaLabel: 'Featured projects', link: '#portfolio' },
   { label: 'Client Stories', ariaLabel: 'What our clients say', link: '#stories' },
   { label: 'Gallery', ariaLabel: 'Real homes gallery', link: '#/gallery' },
@@ -54,7 +57,7 @@ function App() {
   const [activeSection, setActiveSection] = useState('landing');
   const sectionRefs = useRef({});
   const lenisRef = useRef(null);
-  const pendingSection = useRef(null);
+  const pendingSection = useRef(SECTION_IDS.find((id) => window.location.hash === `#${id}`) || null);
 
   const { isLoading } = useLoading();
   // The splash lifts onto the landing still, so wait until the picture and
@@ -174,13 +177,13 @@ function App() {
       return;
     }
     const id = pendingSection.current || lastHomeSection.current;
-    pendingSection.current = null;
     if (id && id !== 'landing') {
       // After the sections have mounted and laid out. Lenis still holds the
       // gallery's shorter page height, which would clamp the jump: re-measure
       // it first.
       requestAnimationFrame(() => requestAnimationFrame(() => {
         lenisRef.current?.resize();
+        pendingSection.current = null;
         scrollToSection(id, true);
       }));
     } else {

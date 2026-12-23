@@ -14,15 +14,16 @@ import { sheetNumber } from '../../data/journey';
 
 const sheet = sheetNumber('footer');
 
-const Footer = () => {
+/* `home` is where the section links live: '' on the home page itself, '/' from a room page */
+const Footer = ({ home = '' }) => {
   return (
     <footer className="footer-section">
       <div className="footer-content">
 
         <div className="footer-invite">
-          <p className="annotation footer-eyebrow">
+          {!home && <p className="annotation footer-eyebrow">
             {sheet.n} <span className="tick">/</span> {sheet.total} — Start a project
-          </p>
+          </p>}
           <MaskReveal className="footer-headline">
             Every home here started as a sketch.<br />
             <span className="accent">Let's draw yours</span><span className="dot">.</span>
@@ -47,23 +48,25 @@ const Footer = () => {
           <div className="footer-column">
             <h3 className="annotation">Services</h3>
             <ul>
-              <li><a href="#services">Turnkey Interiors</a></li>
-              <li><a href="#services">Modular Kitchens</a></li>
-              <li><a href="#services">Construction</a></li>
-              <li><a href="#services">Renovation</a></li>
-              <li><a href="#services">Metal Fabrication</a></li>
+              <li><a href={`${home}#services`}>Turnkey Interiors</a></li>
+              <li><a href="/modularkitchen">Modular Kitchens</a></li>
+              <li><a href="/livingroom">Living Room Interiors</a></li>
+              <li><a href="/bedroom">Bedroom Interiors</a></li>
+              <li><a href={`${home}#services`}>Construction</a></li>
+              <li><a href={`${home}#services`}>Renovation</a></li>
+              <li><a href={`${home}#services`}>Metal Fabrication</a></li>
             </ul>
           </div>
 
           <div className="footer-column">
             <h3 className="annotation">Studio</h3>
             <ul>
-              <li><a href="#hero">About</a></li>
-              <li><a href="#portfolio">Portfolio</a></li>
-              <li><a href="#stories">Client stories</a></li>
-              <li><a href="#/gallery">Gallery</a></li>
-              <li><a href="#living">Walk the house</a></li>
-              <li><a href="#estimate">Free estimate</a></li>
+              <li><a href={`${home}#hero`}>About</a></li>
+              <li><a href={`${home}#portfolio`}>Portfolio</a></li>
+              <li><a href={`${home}#stories`}>Client stories</a></li>
+              <li><a href={`${home}#/gallery`}>Gallery</a></li>
+              <li><a href={`${home}#living`}>Walk the house</a></li>
+              <li><a href={`${home}#estimate`}>Free estimate</a></li>
             </ul>
           </div>
 

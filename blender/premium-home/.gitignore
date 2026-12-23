@@ -5,3 +5,10 @@ __pycache__/
 # Regenerable bake intermediates (export_web.py); the shipped model is public/models/premium-home.glb
 runtime/web-bake.blend
 runtime/premium-home.glb
+scans/
+realistic-home.blend
+runtime/*.exr
+runtime/raw/
+runtime/stage/
+# Recoloured by realism.py from scans/
+textures/real/

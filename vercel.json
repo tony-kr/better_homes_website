@@ -1,12 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/living-room", "destination": "/livingroom", "permanent": true },
+    { "source": "/modular-kitchen", "destination": "/modularkitchen", "permanent": true },
+    { "source": "/modularkitchens", "destination": "/modularkitchen", "permanent": true },
+    { "source": "/kitchen", "destination": "/modularkitchen", "permanent": true },
+    { "source": "/bedrooms", "destination": "/bedroom", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/(models|draco|hero|sky|living_room|dining_space|kitchen|bedroom|patio)/(.*)",
+      "source": "/(models|draco|hero|light|rooms|sky|living_room|dining_space|kitchen|bedroom|patio)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
     },
     {

@@ -33,8 +33,11 @@ from pathlib import Path
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+import numpy as np
+from atlas_denoise import denoise
 OUT = ROOT / 'runtime'
-bpy.ops.wm.open_mainfile(filepath=str(ROOT / 'premium-interior.blend'))
+bpy.ops.wm.open_mainfile(filepath=str(ROOT / 'realistic-home.blend'))
 scene = bpy.context.scene
 M = {m.name: m for m in bpy.data.materials}
 
@@ -204,6 +207,11 @@ for o in baked_parts:
         m.node_tree.nodes.active = n
     result = bpy.ops.object.bake(type='DIFFUSE', uv_layer='BakeUV')
     assert 'FINISHED' in result, result
+    px = np.empty(img.size[0] * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(img.size[1], img.size[0], 4)
+    px[..., :3] = np.clip(denoise(px[..., :3].copy()), 0, 1)
+    img.pixels.foreach_set(px.ravel())
     img.filepath_raw = str(OUT / f'{o.name.lower()}-baked.png')
     img.file_format = 'PNG'
     img.save()

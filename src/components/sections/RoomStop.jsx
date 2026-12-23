@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import ConceptsOverlay from '../ConceptsOverlay';
 import { MaskReveal } from '../motion';
+import { roomPageByRoom } from '../../data/roomPages';
 import './RoomStop.css';
 
 /*
@@ -10,6 +11,8 @@ import './RoomStop.css';
   the delivered work for this room, and the concept boards behind it.
 */
 const RoomStop = ({ room, index, total, isActive }) => {
+  // Rooms with a page of their own open it at the projects; the rest, the gallery
+  const page = roomPageByRoom(room.id);
   const [conceptsOpen, setConceptsOpen] = useState(false);
 
   const rise = {
@@ -84,7 +87,7 @@ const RoomStop = ({ room, index, total, isActive }) => {
           viewport={{ once: true, amount: 0.4 }}
           custom={5}
         >
-          <a className="btn-primary" href={`#/gallery?room=${room.galleryFilter}`}>
+          <a className="btn-primary" href={page ? `/${page.slug}#projects` : `#/gallery?room=${room.galleryFilter}`}>
             {`Explore ${room.label.toLowerCase()} projects`}
             <span className="arrow">→</span>
           </a>
