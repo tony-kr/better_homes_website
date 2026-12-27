@@ -4,6 +4,7 @@
  "skyPeak": 4.0,
  "exposure": 1.231,
  "model": "/models/home.glb",
+ "leaves": "/models/home-leaves.glb",
  "zones": {
   "living": {
    "min": [
@@ -107,6 +108,5 @@
     2.6
    ]
   }
- },
- "leaves": "/models/home-leaves.glb"
+ }
 }

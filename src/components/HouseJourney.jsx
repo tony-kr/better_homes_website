@@ -95,6 +95,8 @@ export default function HouseJourney({ activeSection }) {
 
   const inRoom = !EXTERIOR_SECTIONS.has(activeSection);
   const room = rooms.find((r) => r.id === activeSection) || rooms[0];
+  // Services lifts off the living room doors, so their picture waits there
+  const poster = inRoom ? room.id : activeSection === 'services' || activeSection === 'entry' ? 'entry' : 'exterior';
 
   /* Scroll position drives the camera directly. */
   useEffect(() => {
@@ -243,7 +245,7 @@ export default function HouseJourney({ activeSection }) {
     >
       <img
         className="journey-poster"
-        src={`/models/${inRoom ? room.id : 'exterior'}-view.webp`}
+        src={`/models/${poster}-view.webp?v=2`}
         alt=""
       />
       <div

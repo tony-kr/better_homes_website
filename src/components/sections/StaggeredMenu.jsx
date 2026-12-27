@@ -23,6 +23,7 @@ export const StaggeredMenu = ({
   onMenuClose
 }) => {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const openRef = useRef(false);
   const panelRef = useRef(null);
@@ -312,6 +313,7 @@ export const StaggeredMenu = ({
     const target = !openRef.current;
     openRef.current = target;
     setOpen(target);
+    if (target) setExpanded(false);
     if (target) {
       onMenuOpen?.();
       playOpen();
@@ -424,7 +426,7 @@ export const StaggeredMenu = ({
         </button>
       </header>
 
-      <aside id="staggered-menu-panel" ref={panelRef} className="staggered-menu-panel" aria-hidden={!open} inert={open ? undefined : ''}>
+      <aside id="staggered-menu-panel" ref={panelRef} className="staggered-menu-panel" data-lenis-prevent aria-hidden={!open} inert={open ? undefined : ''}>
         <div className="sm-panel-inner">
           <ul className="sm-panel-list" role="list" data-numbering={displayItemNumbering || undefined}>
             {items && items.length ? (
@@ -439,6 +441,29 @@ export const StaggeredMenu = ({
                   >
                     <span className="sm-panel-itemLabel">{it.label}</span>
                   </a>
+                  {it.sub && (
+                    <>
+                      <button
+                        type="button"
+                        className="sm-sub-toggle"
+                        aria-expanded={expanded}
+                        aria-controls="sm-sub"
+                        aria-label={`${expanded ? 'Hide' : 'Show'} all ${it.label.toLowerCase()}`}
+                        onClick={() => setExpanded((e) => !e)}
+                      >
+                        <span aria-hidden="true" />
+                      </button>
+                      <div id="sm-sub" className="sm-sub" data-open={expanded} inert={expanded ? undefined : ''}>
+                        <ul role="list">
+                          {it.sub.map((s) => (
+                            <li key={s.link}>
+                              <a href={s.link} onClick={closeMenu} aria-current={window.location.pathname === s.link ? 'page' : undefined}>{s.label}</a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
                 </li>
               ))
             ) : (

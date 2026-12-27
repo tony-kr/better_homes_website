@@ -10,6 +10,7 @@ import {
 } from '../../data/contact';
 import { MaskReveal } from '../motion';
 import './Footer.css';
+import { services } from '../../data/servicePages';
 import { sheetNumber } from '../../data/journey';
 
 const sheet = sheetNumber('footer');
@@ -48,13 +49,7 @@ const Footer = ({ home = '' }) => {
           <div className="footer-column">
             <h3 className="annotation">Services</h3>
             <ul>
-              <li><a href={`${home}#services`}>Turnkey Interiors</a></li>
-              <li><a href="/modularkitchen">Modular Kitchens</a></li>
-              <li><a href="/livingroom">Living Room Interiors</a></li>
-              <li><a href="/bedroom">Bedroom Interiors</a></li>
-              <li><a href={`${home}#services`}>Construction</a></li>
-              <li><a href={`${home}#services`}>Renovation</a></li>
-              <li><a href={`${home}#services`}>Metal Fabrication</a></li>
+              {services.map((s) => <li key={s.slug}><a href={`/${s.slug}`}>{s.title}</a></li>)}
             </ul>
           </div>
 
@@ -66,6 +61,8 @@ const Footer = ({ home = '' }) => {
               <li><a href={`${home}#stories`}>Client stories</a></li>
               <li><a href={`${home}#/gallery`}>Gallery</a></li>
               <li><a href={`${home}#living`}>Walk the house</a></li>
+              <li><a href="/livingroom">Living rooms</a></li>
+              <li><a href="/bedroom">Bedrooms</a></li>
               <li><a href={`${home}#estimate`}>Free estimate</a></li>
             </ul>
           </div>

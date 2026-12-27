@@ -79,6 +79,54 @@
   color: var(--red-on-dark);
 }
 
+.room-hero-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0;
+  color: #ffffff;
+  font-weight: 500;
+  text-decoration: none;
+  text-shadow: 0 0 10px rgba(12, 12, 13, 0.75), 0 1px 3px rgba(12, 12, 13, 0.6);
+}
+
+.room-hero-call:hover {
+  color: var(--red-on-dark);
+}
+
+/* Past the hero the menu button floats over photographs, like the logo does */
+.room-page .sm-toggle {
+  padding: 0.75rem 1.1rem;
+  margin-right: -1.1rem;
+  border-radius: 999px;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.room-page[data-past='true'] .sm-toggle {
+  background: rgba(255, 252, 247, 0.96);
+  box-shadow: 0 8px 24px rgba(10, 6, 4, 0.14);
+}
+
+/* A service page: pictures of each stage, stacked */
+.stage-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.stage-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.stage-scene img[data-on='true'] {
+  opacity: 1;
+}
+
 /* The hairline and caption that tie a slice to the thing it is about */
 .room-hero-line {
   z-index: 2;
@@ -297,6 +345,90 @@
   color: var(--ink);
 }
 
+.room-story[data-flip='true'] img { order: 2; }
+
+.room-notes dd a {
+  color: var(--red);
+  font-weight: 500;
+  white-space: nowrap;
+  text-underline-offset: 4px;
+}
+
+/* Stages of the work: the picture waits while the words pass */
+.room-steps {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.room-steps-frame {
+  position: sticky;
+  top: calc(50svh - min(36svh, 22vw));
+  height: min(72svh, 44vw);
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper-warm);
+}
+
+.room-steps-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1.1s var(--ease-expo);
+}
+
+.room-steps-frame img[data-on='true'] { clip-path: inset(0); }
+
+.room-steps ol { list-style: none; }
+
+.room-steps li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: min(72svh, 44vw);
+}
+
+.room-steps li + li { margin-top: 10svh; }
+
+.room-steps :is(h3, p) { transition: opacity 0.5s; }
+.room-steps li:not([data-on='true']) :is(h3, p) { opacity: 0.42; }
+
+.room-steps h3 {
+  margin-bottom: 1rem;
+  font-size: clamp(1.7rem, 2.6vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.room-steps p {
+  max-width: 44ch;
+  font-size: 1.08rem;
+}
+
+/* Before and after */
+.room-block-compare .ba-frame {
+  aspect-ratio: 16 / 9;
+  max-height: 82svh;
+  border: 0;
+  border-radius: 6px;
+}
+
+.room-block-compare .ba-tag {
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 4px;
+  font: 500 0.95rem/1 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.room-block-compare .ba-tag-after { color: #ffffff; }
+
 /* Site photographs, at their own proportions */
 .room-work ul {
   columns: 3;
@@ -488,6 +620,9 @@
     line-height: 1.5;
   }
 
+  .room-hero-call span { display: none; }
+  .room-hero-call::after { content: 'Call us'; }
+
   /* The dial already carries this one */
   .room-hero-copy .btn-ghost { display: none; }
   .room-hero-copy .btn-primary { padding: 0.9rem 1.4rem; }
@@ -523,6 +658,31 @@
   .room-faq {
     grid-template-columns: 1fr;
   }
+
+  .room-steps { display: block; }
+
+  .room-steps-frame {
+    top: 0;
+    z-index: 2;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    max-height: 46svh;
+    width: auto;
+    margin: 0 calc(-1 * var(--gutter));
+    border-radius: 0;
+  }
+
+  .room-steps li {
+    justify-content: flex-start;
+    min-height: 44svh;
+    padding-top: 2rem;
+  }
+
+  .room-steps li + li { margin-top: 0; }
+  .room-steps li[id] { scroll-margin-top: 44svh; }
+  .room-steps li:not([data-on='true']) :is(h3, p) { opacity: 1; }
+  .room-story[data-flip='true'] img { order: 0; }
+  .room-block-compare .ba-frame { aspect-ratio: 4 / 3; }
 
   .room-plans { grid-template-columns: 1fr 1fr; }
   .room-block { padding-top: 6.8rem; }
@@ -576,4 +736,16 @@
   .room-dial-bottom,
   .room-hero-note { display: none; }
   .room-hero-copy { right: 50%; top: 4.6rem; }
+}
+
+/* Tall pictures sit lower, clear of the words (StageScene.jsx has the sums) */
+@media (max-aspect-ratio: 4 / 5) {
+  .room-hero[data-stages='true'] :is(.room-hero-still, .stage-scene) {
+    transform: translateY(4%) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-steps-frame img,
+  .stage-scene img { transition: none; }
 }

@@ -14,9 +14,12 @@ import { buildTourGraph, shortestRoute, measureRoute, sampleRoute } from '../lib
   it off the first load is what makes the page quick to open on a phone.
 */
 
-const SKY = '/light/sky.webp';
-const SKY_MOBILE = '/light/sky-mobile.webp';
-const DOOR = '/models/home-door.glb';
+/* The house files keep their names from bake to bake and browsers hold them
+   for a week, so raise this whenever publish_bake.sh has run */
+const V = '?v=2';
+const SKY = `/light/sky.webp${V}`;
+const SKY_MOBILE = `/light/sky-mobile.webp${V}`;
+const DOOR = `/models/home-door.glb${V}`;
 const DRACO = '/draco/';
 // Where the walk stands before the living room's doors
 const ENTRY_AT = JOURNEY_IDS.indexOf('entry');
@@ -114,10 +117,10 @@ function roomShader(material, zone) {
 }
 
 /* ------------------------------------------------------------------ model */
-const lightmapFiles = (mobile) => ZONES.map((z) => `/light/${z}${mobile ? '-mobile' : ''}.webp`);
+const lightmapFiles = (mobile) => ZONES.map((z) => `/light/${z}${mobile ? '-mobile' : ''}.webp${V}`);
 // The back rooms are only glimpsed through doorways; they borrow the hall's
 const PROBES = ZONES.filter((z) => z !== 'rest');
-const PROBE_FILES = PROBES.map((z) => `/light/${z}-probe.webp`);
+const PROBE_FILES = PROBES.map((z) => `/light/${z}-probe.webp${V}`);
 
 // Decoded off the main thread, so a 4K lightmap never holds up a scroll
 const asBitmap = (loader) => loader.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -161,8 +164,8 @@ async function warmUp({ gl, scene, camera, house, visibleRef, live }) {
 }
 
 function House({ mobile, onReady, visibleRef }) {
-  const { scene } = useGLTF(light.model, DRACO);
-  const { scene: foliage } = useGLTF(light.leaves, DRACO);
+  const { scene } = useGLTF(light.model + V, DRACO);
+  const { scene: foliage } = useGLTF(light.leaves + V, DRACO);
   const bitmaps = useLoader(THREE.ImageBitmapLoader, lightmapFiles(mobile), asBitmap);
   const maps = useMemo(() => bitmaps.map((b) => new THREE.Texture(b)), [bitmaps]);
   const panoramas = useTexture(PROBE_FILES);
@@ -632,6 +635,6 @@ export default function HouseScene({ mobile, onReady, onError, ...rig }) {
   );
 }
 
-useGLTF.preload(light.model, DRACO);
-useGLTF.preload(light.leaves, DRACO);
+useGLTF.preload(light.model + V, DRACO);
+useGLTF.preload(light.leaves + V, DRACO);
 useGLTF.preload(DOOR, DRACO);

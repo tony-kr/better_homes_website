@@ -30,7 +30,7 @@ const arc = (r, a, half) => {
   return `M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}`;
 };
 
-export default function RoomDial({ edge, slices, active, onPick, onLeave, onOpen, label }) {
+export default function RoomDial({ edge, slices, active, onPick, onLeave, onOpen, label, hub: hubText = 'the room' }) {
   const n = slices.length;
   const half = 90 / n - GAP;
   const mid = edge === 'right' ? 180 : -90;
@@ -88,7 +88,7 @@ export default function RoomDial({ edge, slices, active, onPick, onLeave, onOpen
 
         <text className="dial-hub" textAnchor="middle" x={hub[0]} y={hub[1]} aria-hidden="true">
           <tspan x={hub[0]} dy="-0.2em">{current ? 'Open' : 'Explore'}</tspan>
-          <tspan x={hub[0]} dy="1.25em">{current ? current.label.toLowerCase() : 'the room'}</tspan>
+          <tspan x={hub[0]} dy="1.25em">{current ? current.label.toLowerCase() : hubText}</tspan>
         </text>
       </svg>
     </nav>

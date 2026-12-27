@@ -5,6 +5,7 @@ import { PhoneIcon, WhatsAppIcon } from './icons';
 import { PHONE_NUMBER, PHONE_DISPLAY, whatsappLink } from '../data/contact';
 import { getLenis } from '../lib/scroll';
 import { ENQUIRY_EVENT } from '../lib/enquiry';
+import { track } from '../lib/track';
 import './EnquiryPopup.css';
 
 /*
@@ -23,7 +24,7 @@ import './EnquiryPopup.css';
 */
 
 const SEEN_KEY = 'bh-enquiry-seen';
-const SCOPES = ['Full home', 'Kitchen', 'Wardrobes', 'Living', 'Bedroom', 'Construction', 'Renovation'];
+const SCOPES = ['Full home', 'Construction', 'Renovation', 'Extension', 'Commercial', 'Interiors', 'Kitchen', 'Wardrobes', 'Living', 'Bedroom'];
 const PROOF = [
   { value: '500+', label: 'Homes delivered' },
   { value: '45 days', label: 'Average handover' },
@@ -155,6 +156,7 @@ export default function EnquiryPopup({ armed, delay = 3000, proof = true }) {
       scopes: form.scopes
     });
     window.open(whatsappLink(message), '_blank', 'noopener');
+    track('enquiry_sent', { looking_for: form.scopes.join(', ') });
     setSent(true);
   };
 

@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect, useState, useRef, useCallback } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import Lenis from 'lenis';
 import { setLenis } from './lib/scroll';
+import { arrival, remember } from './lib/place';
 import { useLoading } from './context/LoadingContext';
 import HouseJourney, { JOURNEY_IDS, heroFor } from './components/HouseJourney';
 import LaserPointer from './components/LaserPointer';
@@ -19,6 +20,7 @@ import Footer from './components/sections/Footer';
 import StaggeredMenu from './components/sections/StaggeredMenu';
 import { walkRooms } from './data/rooms';
 import { SOCIALS } from './data/contact';
+import { homeMenu } from './data/menu';
 import './App.css';
 
 const GalleryPage = lazy(() => import('./components/GalleryPage'));
@@ -34,32 +36,72 @@ const SECTION_IDS = JOURNEY_IDS;
    page counter switch to light type over these. */
 const DARK_SECTIONS = new Set(['landing', 'hero', 'entry', ...walkRooms.map((r) => r.id)]);
 
-const menuItems = [
-  { label: 'Home', ariaLabel: 'Go to landing', link: '#landing' },
-  { label: 'About', ariaLabel: 'Learn about us', link: '#hero' },
-  { label: 'Services', ariaLabel: 'What we design', link: '#services' },
-  { label: 'Walk the house', ariaLabel: 'Start the walkthrough', link: '#living' },
-  { label: 'Living Room', ariaLabel: 'Living room interiors', link: '/livingroom' },
-  { label: 'Modular Kitchen', ariaLabel: 'Modular kitchens', link: '/modularkitchen' },
-  { label: 'Bedroom', ariaLabel: 'Bedroom interiors', link: '/bedroom' },
-  { label: 'Portfolio', ariaLabel: 'Featured projects', link: '#portfolio' },
-  { label: 'Client Stories', ariaLabel: 'What our clients say', link: '#stories' },
-  { label: 'Gallery', ariaLabel: 'Real homes gallery', link: '#/gallery' },
-  { label: 'Free Estimate', ariaLabel: 'Get a free estimate', link: '#estimate' },
-  { label: 'Contact', ariaLabel: 'Get in touch', link: '#footer' }
-];
-
 
 const routeFromHash = () => (window.location.hash.startsWith('#/gallery') ? 'gallery' : 'home');
 
 function App() {
   const [route, setRoute] = useState(routeFromHash);
-  const [activeSection, setActiveSection] = useState('landing');
+  const [activeSection, setActiveSection] = useState(() => (SECTION_IDS.includes(arrival.at?.id) ? arrival.at.id : 'landing'));
   const sectionRefs = useRef({});
   const lenisRef = useRef(null);
-  const pendingSection = useRef(SECTION_IDS.find((id) => window.location.hash === `#${id}`) || null);
+  const pendingSection = useRef(null);
+  const leftHome = useRef(false);
 
   const { isLoading } = useLoading();
+
+  // Coming back, or arriving at /#services: be there before the first paint,
+  // and stay there while late fonts settle the heights above
+  useLayoutEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    const el = arrival.at && sectionRefs.current[arrival.at.id];
+    if (!el) return undefined;
+    document.documentElement.dataset.splash = 'off';
+    const place = () => {
+      const y = el.offsetTop + arrival.at.y;
+      if (Math.abs(window.scrollY - y) < 1) return;
+      window.scrollTo(0, y);
+      lenisRef.current?.resize();
+      lenisRef.current?.scrollTo(y, { immediate: true, force: true });
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(document.body);
+    const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const release = () => {
+      watch.disconnect();
+      clearTimeout(timer);
+      moves.forEach((e) => window.removeEventListener(e, release));
+    };
+    const timer = setTimeout(release, 3000);
+    moves.forEach((e) => window.addEventListener(e, release, { passive: true }));
+    return release;
+  }, []);
+
+  // Keep the spot with this history entry, for the way back
+  useEffect(() => {
+    if (route !== 'home') return undefined;
+    const save = () => {
+      if (routeFromHash() !== 'home') return;
+      const y = window.scrollY;
+      const id = SECTION_IDS.filter((s) => (sectionRefs.current[s]?.offsetTop ?? Infinity) <= y + 4).pop();
+      if (id) remember(id, y - sectionRefs.current[id].offsetTop);
+    };
+    let timer;
+    const onScroll = () => {
+      clearTimeout(timer);
+      timer = setTimeout(save, 200);
+    };
+    const onClick = (e) => { if (e.target.closest?.('a[href]')) save(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', save);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [route]);
   // The splash lifts onto the landing still, so wait until the picture and
   // its cut-out mask are decoded (with the same ceiling as the model, below)
   // rather than reveal a blank.
@@ -172,10 +214,12 @@ function App() {
   // else returns you to where you left it
   useEffect(() => {
     if (route === 'gallery') {
+      leftHome.current = true;
       lenisRef.current?.scrollTo(0, { immediate: true });
       setActiveSection('gallery');
       return;
     }
+    if (arrival.at && !leftHome.current) return; // already placed, above
     const id = pendingSection.current || lastHomeSection.current;
     if (id && id !== 'landing') {
       // After the sections have mounted and laid out. Lenis still holds the
@@ -260,7 +304,7 @@ function App() {
       <StaggeredMenu
         isFixed={true}
         position="right"
-        items={menuItems}
+        items={homeMenu}
         socialItems={SOCIALS}
         displaySocials={true}
         displayItemNumbering={true}

@@ -1,4 +1,5 @@
 import { Children, cloneElement, isValidElement, useEffect, useRef, useState } from 'react';
+import { arrival } from '../lib/place';
 import { AnimatePresence, animate, motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 
 /*
@@ -14,8 +15,10 @@ import { AnimatePresence, animate, motion, useInView, useReducedMotion, useScrol
     grey to full ink, as it is scrolled through (after mellowdesigns.co).
   - <CountUp>: a figure that counts up to its value when first seen.
 
-  All of it respects prefers-reduced-motion: things simply appear.
+  All of it respects prefers-reduced-motion: things simply appear. They do
+  the same when you come back to a spot you had already seen.
 */
+const returning = Boolean(arrival.at);
 export const EASE = [0.16, 1, 0.3, 1];
 
 /*
@@ -82,12 +85,12 @@ function splitWords(node, state) {
 export function MaskReveal({ as: Tag = 'h2', children, className = '', delay = 0, stagger = 0.055, amount = 0.5, show, ...rest }) {
   const ref = useRef(null);
   const seen = useInView(ref, { once: true, amount });
-  const on = show === undefined ? seen : show;
+  const on = show === undefined ? seen || returning : show;
   const state = { n: 0 };
   const words = splitWords(foldDots(children), state);
   // Once the last word has landed the masks open, so nothing (a text
   // shadow, an italic overhang) is ever seen clipped to a word's box
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(returning);
   useEffect(() => {
     if (!on) return undefined;
     const id = setTimeout(() => setDone(true), (delay + state.n * stagger + 1.15) * 1000);
@@ -107,7 +110,7 @@ export function MaskReveal({ as: Tag = 'h2', children, className = '', delay = 0
 
 /* Fade and lift, for paragraphs and small blocks */
 export const rise = (delay = 0, distance = 22) => ({
-  initial: { opacity: 0, y: distance },
+  initial: returning ? false : { opacity: 0, y: distance },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.4 },
   transition: { duration: 1, delay, ease: EASE }
@@ -117,7 +120,7 @@ export function ImageReveal({ src, alt = '', className = '', delay = 0, ...rest 
   return (
     <motion.div
       className={`image-reveal ${className}`}
-      initial={{ clipPath: 'inset(100% 0% 0% 0%)' }}
+      initial={returning ? false : { clipPath: 'inset(100% 0% 0% 0%)' }}
       whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }}
       viewport={{ once: true, amount: 0.3 }}
       transition={{ duration: 1.3, delay, ease: EASE }}
@@ -125,7 +128,7 @@ export function ImageReveal({ src, alt = '', className = '', delay = 0, ...rest 
       <motion.img
         src={src}
         alt={alt}
-        initial={{ scale: 1.18 }}
+        initial={returning ? false : { scale: 1.18 }}
         whileInView={{ scale: 1 }}
         viewport={{ once: true, amount: 0.3 }}
         transition={{ duration: 1.8, delay, ease: EASE }}

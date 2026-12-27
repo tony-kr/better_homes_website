@@ -1,15 +1,16 @@
 /*
-  The <head> of a room page: title, description, link previews and the
+  The <head> of a landing page: title, description, link previews and the
   structured data search engines read. Used by the dev server
   (vite.config.js) and by the build (prerender.mjs).
 */
-import { SITE } from './src/data/roomPages.js';
+import { SITE, stillsOf } from './src/data/pages.js';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 export function roomHead(page) {
   const url = `${SITE}/${page.slug}`;
-  const image = `${SITE}/rooms/${page.slug}-share.jpg`;
+  const still = stillsOf(page);
+  const image = `${SITE}${still.share}`;
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -17,7 +18,7 @@ export function roomHead(page) {
       {
         '@type': 'Service',
         name: page.h1,
-        serviceType: `${page.name} interior design`,
+        serviceType: page.serviceType || `${page.name} interior design`,
         description: page.description,
         url,
         image,
@@ -55,8 +56,8 @@ export function roomHead(page) {
     `<meta name="description" content="${esc(page.description)}" />`,
     `<link rel="canonical" href="${url}" />`,
     ...meta.map(([k, n, v]) => `<meta ${k}="${n}" content="${esc(v)}" />`),
-    `<link rel="preload" as="image" href="/rooms/${page.slug}-tall.webp" type="image/webp" media="(max-aspect-ratio: 4/5)" />`,
-    `<link rel="preload" as="image" href="/rooms/${page.slug}.webp" type="image/webp" media="(min-aspect-ratio: 4.001/5)" />`,
+    `<link rel="preload" as="image" href="${still.tall}" type="image/webp" media="(max-aspect-ratio: 4/5)" />`,
+    `<link rel="preload" as="image" href="${still.wide}" type="image/webp" media="(min-aspect-ratio: 4.001/5)" />`,
     `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
   ].join('\n    ');
 }

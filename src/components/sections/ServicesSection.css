@@ -1,7 +1,8 @@
 /*
   Services: an editorial index, after the contents list on tej.as. The
-  heading holds the left column; eight ruled rows run down the right, and a
-  red rule sweeps in under the row you point at. Sits on the paper wash.
+  heading holds the left column; eight ruled rows run down the right, each a
+  link to its own page. Pointing at one sweeps a red rule under it and brings
+  up its picture. Sits on the paper wash.
 */
 .services-section {
   display: flex;
@@ -9,6 +10,8 @@
   justify-content: center;
   background: transparent;
   padding: 7rem 0 5rem;
+  /* App.css hides section overflow, which would stop the heading sticking */
+  overflow: visible;
 }
 
 .services-content {
@@ -25,7 +28,7 @@
 
 .services-header {
   position: sticky;
-  top: 7rem;
+  top: max(5.5rem, calc(50svh - 22rem));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -48,6 +51,33 @@
   color: var(--ink);
 }
 
+/* The picture for the row being pointed at, under the heading */
+.services-preview {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  height: clamp(170px, calc(100svh - 37rem), 340px);
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper-warm);
+}
+
+.services-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0s 0.7s;
+}
+
+.services-preview img[data-on='true'] {
+  z-index: 1;
+  clip-path: inset(0);
+  transition: clip-path 0.7s var(--ease-expo);
+}
+
 .services-list {
   list-style: none;
   margin: 0;
@@ -55,21 +85,22 @@
   border-top: 1px solid var(--line-bright);
 }
 
-.service-row {
+.service-row a {
   position: relative;
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-columns: 3rem minmax(0, 1fr) 1.6rem;
   grid-template-areas:
-    'index name'
-    'index desc';
+    'index name go'
+    'index desc go';
   column-gap: 1rem;
   row-gap: 0.35rem;
   padding: 1.25rem 0 1.3rem;
   border-bottom: 1px solid var(--line);
-  cursor: default;
+  color: inherit;
+  text-decoration: none;
 }
 
-.service-row::after {
+.service-row a::after {
   content: '';
   position: absolute;
   left: 0;
@@ -82,8 +113,12 @@
   transition: transform 0.6s var(--ease-expo);
 }
 
-.service-row:hover::after {
+.service-row a:is(:hover, :focus-visible)::after {
   transform: scaleX(1);
+}
+
+.service-row img {
+  display: none;
 }
 
 .services-section .service-index {
@@ -94,7 +129,7 @@
   transition: color 0.35s var(--ease-out-soft);
 }
 
-.service-row:hover .service-index {
+.service-row a:is(:hover, :focus-visible) .service-index {
   color: var(--red);
 }
 
@@ -107,7 +142,7 @@
   transition: transform 0.5s var(--ease-expo);
 }
 
-.service-row:hover .service-name {
+.service-row a:is(:hover, :focus-visible) .service-name {
   transform: translateX(6px);
 }
 
@@ -118,6 +153,20 @@
   max-width: 52ch;
 }
 
+.service-go {
+  grid-area: go;
+  align-self: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--ink-dim);
+  transition: transform 0.5s var(--ease-expo), color 0.35s;
+}
+
+.service-row a:is(:hover, :focus-visible) .service-go {
+  color: var(--red);
+  transform: translateX(4px);
+}
+
 @media (max-width: 1024px) {
   .services-content {
     grid-template-columns: 1fr;
@@ -126,6 +175,33 @@
   .services-header {
     position: static;
   }
+
+  /* No pointer to follow here: every row carries its own picture */
+  .services-preview,
+  .service-go,
+  .services-section .service-index {
+    display: none;
+  }
+
+  .service-row a {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    grid-template-areas:
+      'pic name'
+      'pic desc';
+    grid-template-rows: auto 1fr;
+    column-gap: 1.2rem;
+    padding: 1.1rem 0;
+  }
+
+  .service-row img {
+    display: block;
+    grid-area: pic;
+    width: 100%;
+    height: 100%;
+    min-height: 6rem;
+    object-fit: cover;
+    border-radius: 6px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -133,12 +209,24 @@
     padding: 6.5rem 0 4rem;
   }
 
-  .service-row {
-    grid-template-columns: 2.4rem minmax(0, 1fr);
-    padding: 1rem 0 1.05rem;
+  .service-row a {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .service-name {
+    font-size: 1.2rem;
   }
 
   .service-description {
     font-size: 0.9rem;
+    line-height: 1.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .services-preview img,
+  .services-preview img[data-on='true'] {
+    transition: none;
   }
 }

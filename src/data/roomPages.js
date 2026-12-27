@@ -302,8 +302,4 @@ export const roomPages = [
   }
 ];
 
-export const roomPageFor = (path) => {
-  const slug = path.replace(/^\/|\/$/g, '').toLowerCase();
-  return roomPages.find((p) => p.slug === slug);
-};
 export const roomPageByRoom = (room) => roomPages.find((p) => p.room === room);
