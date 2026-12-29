@@ -1,0 +1,44 @@
+.site-credit {
+  margin: 0;
+  padding-top: 1.2rem;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.site-credit a {
+  /* taller tap area without moving the line */
+  display: inline-block;
+  padding: 0.4rem 0;
+  color: var(--red-bright);
+  font-weight: 600;
+  animation: credit-flash 1.6s ease-in-out infinite;
+  text-decoration: underline;
+  text-decoration-color: var(--line-bright);
+  text-underline-offset: 4px;
+}
+
+/* Red, dipping to pale red and back; slow enough to be safe and readable */
+@keyframes credit-flash {
+  0%, 55%, 100% { opacity: 1; }
+  78% { opacity: 0.25; }
+}
+
+/* Holds still while someone is about to click it */
+.site-credit a:hover,
+.site-credit a:focus-visible {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-credit a {
+    animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .footer-section .site-credit {
+    text-align: left;
+  }
+}

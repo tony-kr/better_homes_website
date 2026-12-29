@@ -9,6 +9,7 @@ import {
   beforeAfterPairs
 } from '../data/projectPhotos';
 import BeforeAfter from './BeforeAfter';
+import Credit from './Credit';
 import { WhatsAppIcon } from './icons';
 import { whatsappLink } from '../data/contact';
 import { openEnquiry } from '../lib/enquiry';
@@ -281,6 +282,7 @@ const GalleryPage = () => {
         <a href="#estimate" className="btn-primary" onClick={openEnquiry} aria-haspopup="dialog">
           Get free estimate <span className="arrow">→</span>
         </a>
+        <Credit />
       </footer>
     </main>
   );

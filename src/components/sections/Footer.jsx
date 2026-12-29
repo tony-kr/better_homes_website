@@ -9,6 +9,7 @@ import {
   SOCIALS
 } from '../../data/contact';
 import { MaskReveal } from '../motion';
+import Credit from '../Credit';
 import './Footer.css';
 import { services } from '../../data/servicePages';
 import { sheetNumber } from '../../data/journey';
@@ -118,6 +119,7 @@ const Footer = ({ home = '' }) => {
           <span>&copy; 2026 Better Homes — Crafting Better Living</span>
           <span>Designed &amp; built in Bengaluru</span>
         </div>
+        <Credit />
 
       </div>
     </footer>
